@@ -2448,6 +2448,17 @@
       renderCategoryBar(); renderCatalog(); updateCartUI(); updateOrdersBadges(); updateJobsBadge(); updateFavBadge();
     }
 
+    function openCanvas() {
+      const session = readStore(KEYS.SESSION, null);
+      if (session?.email) {
+        activateSession(session);
+      } else {
+        enterGuestStorefront();
+      }
+      updateOrdersBadges();
+      notify(getCurrentLang() === "en" ? "Canvas is open" : "تم فتح الـ Canvas");
+    }
+
     function setThemeMode(mode) {
       const theme = mode === "night" ? "night" : "day";
       document.documentElement.setAttribute("data-theme", theme);
@@ -3926,6 +3937,7 @@
       } else {
         enterGuestStorefront();
       }
+      openCanvas();
       updateOrdersBadges();
     })();
   </script>
