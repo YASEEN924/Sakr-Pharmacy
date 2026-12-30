@@ -1346,144 +1346,18 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const SAQR_APP_ID = typeof __app_id !== "undefined" ? __app_id : "saqr-pharmacy-v1";
-    let saqrDb = null;
-    let saqrAuth = null;
-    let saqrCloudReady = false;
-    let saqrApplyingCloudSnapshot = false;
-
-    function getCloudDocRef(collectionName, docId = "shared_state") {
-      if (!saqrDb) return null;
-      return doc(saqrDb, "artifacts", SAQR_APP_ID, "public", "data", collectionName, docId);
-    }
-
-    async function pushCloudCollection(collectionName, items) {
-      if (!saqrCloudReady || saqrApplyingCloudSnapshot) return;
-      const ref = getCloudDocRef(collectionName);
-      if (!ref) return;
-      try {
-        await setDoc(ref, {
-          items: Array.isArray(items) ? items : [],
-          updatedAt: Date.now()
-        }, { merge: true });
-      } catch (err) {
-        console.warn("Cloud sync write error:", collectionName, err);
-      }
-    }
-
-    function mergeByIdNewestFirst(localList, cloudList) {
-      const map = new Map();
-      [...(Array.isArray(cloudList) ? cloudList : []), ...(Array.isArray(localList) ? localList : [])].forEach(item => {
-        if (!item || !item.id) return;
-        const prev = map.get(item.id);
-        if (!prev) {
-          map.set(item.id, item);
-        } else {
-          const prevTime = Number(prev.updatedAt || 0);
-          const nextTime = Number(item.updatedAt || 0);
-          map.set(item.id, nextTime >= prevTime ? item : prev);
-        }
-      });
-      return Array.from(map.values()).sort((a, b) => {
-        const idA = String(a.id || "");
-        const idB = String(b.id || "");
-        return idB.localeCompare(idA);
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Supabase public client. The URL is normalized to the project root, not /rest/v1/.
+    const SAQR_SUPABASE_URL = "https://usvhztocedznjphnqidq.supabase.co";
+    const SAQR_SUPABASE_ANON_KEY = "sb_publishable_UMnQhgmXcJm1fq9WuPLcVA_ZGDcfnAv";
+    if (!window.supabase?.createClient) {
+      console.error("Supabase JS failed to load. Check the CDN connection.");
+    } else {
+      window.saqrSupabase = window.supabase.createClient(SAQR_SUPABASE_URL, SAQR_SUPABASE_ANON_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
       });
     }
-
-    function startCloudListeners() {
-      const ordersRef = getCloudDocRef("saqr_orders_sync");
-      if (ordersRef) {
-        onSnapshot(ordersRef, snap => {
-          if (!snap.exists()) return;
-          const data = snap.data() || {};
-          const cloudOrders = Array.isArray(data.items) ? data.items : [];
-          const localOrders = window.readStore("saqr_orders_v3", []);
-          const merged = mergeByIdNewestFirst(localOrders, cloudOrders);
-          saqrApplyingCloudSnapshot = true;
-          try {
-            localStorage.setItem("saqr_orders_v3", JSON.stringify(merged));
-          } catch {}
-          if (typeof window.persistToIndexedDb === "function") {
-            window.persistToIndexedDb("saqr_orders_v3", merged);
-          }
-          saqrApplyingCloudSnapshot = false;
-          if (typeof window.handleOrdersExternalUpdate === "function") {
-            window.handleOrdersExternalUpdate();
-          }
-        }, err => {
-          console.warn("Orders snapshot error:", err);
-        });
-      }
-
-      const jobsRef = getCloudDocRef("saqr_jobs_sync");
-      if (jobsRef) {
-        onSnapshot(jobsRef, snap => {
-          if (!snap.exists()) return;
-          const data = snap.data() || {};
-          const cloudJobs = Array.isArray(data.items) ? data.items : [];
-          const localJobs = window.readStore("saqr_job_applications_v1", []);
-          const merged = mergeByIdNewestFirst(localJobs, cloudJobs);
-          saqrApplyingCloudSnapshot = true;
-          try {
-            localStorage.setItem("saqr_job_applications_v1", JSON.stringify(merged));
-          } catch {}
-          if (typeof window.persistToIndexedDb === "function") {
-            window.persistToIndexedDb("saqr_job_applications_v1", merged);
-          }
-          saqrApplyingCloudSnapshot = false;
-          if (typeof window.handleOrdersExternalUpdate === "function") {
-            window.handleOrdersExternalUpdate();
-          }
-        }, err => {
-          console.warn("Jobs snapshot error:", err);
-        });
-      }
-    }
-
-    async function initSaqrCloudSync() {
-      try {
-        if (typeof __firebase_config === "undefined" || !__firebase_config) return;
-        const cfg = JSON.parse(__firebase_config);
-        const app = initializeApp(cfg);
-        saqrAuth = getAuth(app);
-        saqrDb = getFirestore(app);
-
-        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-          await signInWithCustomToken(saqrAuth, __initial_auth_token);
-        } else {
-          await signInAnonymously(saqrAuth);
-        }
-        saqrCloudReady = Boolean(saqrAuth.currentUser);
-        if (!saqrCloudReady) return;
-
-        // دفع أي بيانات محلية أولية ثم بدء الاستماع اللحظي
-        const localOrders = window.readStore("saqr_orders_v3", []);
-        const localJobs = window.readStore("saqr_job_applications_v1", []);
-        if (localOrders.length) await pushCloudCollection("saqr_orders_sync", localOrders);
-        if (localJobs.length) await pushCloudCollection("saqr_jobs_sync", localJobs);
-        startCloudListeners();
-      } catch (err) {
-        console.warn("Saqr cloud init skipped:", err);
-      }
-    }
-
-    window.saqrSyncCloudNow = async function () {
-      if (!saqrCloudReady || saqrApplyingCloudSnapshot) return;
-      const orders = window.readStore("saqr_orders_v3", []);
-      const jobs = window.readStore("saqr_job_applications_v1", []);
-      await Promise.all([
-        pushCloudCollection("saqr_orders_sync", orders),
-        pushCloudCollection("saqr_jobs_sync", jobs)
-      ]);
-    };
-
-    initSaqrCloudSync();
   </script>
   <script>
     const OTP_API = "http://localhost:3001";
@@ -2052,61 +1926,46 @@
     function bindAuthForms() {
       const loginForm = document.getElementById("loginForm");
       const registerForm = document.getElementById("registerForm");
+      const client = window.saqrSupabase;
+      if (!client) {
+        notify("تعذر تحميل اتصال Supabase. حدّث الصفحة وتأكد من الاتصال بالإنترنت.", "error");
+        return;
+      }
 
       if (loginForm && !loginForm.dataset.bound) {
         loginForm.dataset.bound = "1";
-        loginForm.addEventListener("submit", e => {
+        loginForm.addEventListener("submit", async e => {
           e.preventDefault();
           const identifier = (document.getElementById("loginEmail")?.value || "").trim().toLowerCase();
           const password = document.getElementById("loginPassword")?.value || "";
           const summary = document.getElementById("loginSummary");
-          const emailErr = document.getElementById("loginEmailError");
-          const passErr = document.getElementById("loginPassError");
-
-          [summary, emailErr, passErr].forEach(el => {
+          [summary, document.getElementById("loginEmailError"), document.getElementById("loginPassError")].forEach(el => {
             if (el) { el.innerHTML = ""; el.classList.add("d-none"); }
           });
-
-          const errs = [];
-          if (!identifier) {
-            errs.push(t("authEmailRequired"));
-            if (emailErr) { emailErr.innerHTML = `<div class="field-error-line">${escapeHtml(t("authEmailRequired"))}</div>`; emailErr.classList.remove("d-none"); }
-          }
-          if (password.length < 8) {
-            errs.push(t("authPassRequired"));
-            if (passErr) { passErr.innerHTML = `<div class="field-error-line">${escapeHtml(t("authPassRequired"))}</div>`; passErr.classList.remove("d-none"); }
-          }
-          if (errs.length) {
-            if (summary) { summary.innerHTML = errs.map(m => `<div>• ${escapeHtml(m)}</div>`).join(""); summary.classList.remove("d-none"); }
-            loginForm.classList.add("sq-shake");
-            setTimeout(() => loginForm.classList.remove("sq-shake"), 400);
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier) || password.length < 8) {
+            if (summary) { summary.textContent = "سجّل الدخول بالبريد الإلكتروني وكلمة المرور الصحيحة."; summary.classList.remove("d-none"); }
             return;
           }
-
-          const users = readStore(KEYS.USERS, []);
-          const user = users.find(u =>
-            String(u.email || "").toLowerCase() === identifier ||
-            String(u.phone || "").trim() === identifier
-          );
-          if (!user) {
-            if (summary) { summary.textContent = t("authNotFoundErr"); summary.classList.remove("d-none"); }
-            return;
-          }
-          if (user.passwordHash && user.passwordHash !== hashPasswordSimple(password)) {
-            if (summary) { summary.textContent = t("authWrongPassErr"); summary.classList.remove("d-none"); }
-            return;
-          }
-
-          const sessionUser = { name: user.name, email: user.email, phone: user.phone || "" };
-          writeStore(KEYS.SESSION, sessionUser);
-          activateSession(sessionUser);
-          notify(t("loginSuccess"));
+          const submit = loginForm.querySelector('[type="submit"]');
+          if (submit) submit.disabled = true;
+          try {
+            const { data, error } = await client.auth.signInWithPassword({ email: identifier, password });
+            if (error) throw error;
+            const u = data.user;
+            const meta = u.user_metadata || {};
+            const sessionUser = { id: u.id, name: meta.full_name || u.email, email: u.email, phone: meta.phone || "" };
+            writeStore(KEYS.SESSION, sessionUser);
+            activateSession(sessionUser);
+            notify(t("loginSuccess"));
+          } catch (err) {
+            if (summary) { summary.textContent = err.message || "تعذر تسجيل الدخول. راجع البريد وكلمة المرور."; summary.classList.remove("d-none"); }
+          } finally { if (submit) submit.disabled = false; }
         });
       }
 
       if (registerForm && !registerForm.dataset.bound) {
         registerForm.dataset.bound = "1";
-        registerForm.addEventListener("submit", e => {
+        registerForm.addEventListener("submit", async e => {
           e.preventDefault();
           const name = (document.getElementById("regName")?.value || "").trim();
           const email = (document.getElementById("regEmail")?.value || "").trim().toLowerCase();
@@ -2114,37 +1973,39 @@
           const password = document.getElementById("regPassword")?.value || "";
           const confirm = document.getElementById("regConfirmPassword")?.value || "";
           const summary = document.getElementById("registerSummary");
-
           const errs = [];
           if (name.length < 2) errs.push(t("regNameErr"));
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.push(t("regEmailErr"));
           if (!/^01[0125]\d{8}$/.test(phone)) errs.push(t("regPhoneErr"));
           if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password)) errs.push(t("regPassErr"));
           if (password !== confirm) errs.push(t("regConfirmErr"));
-
-          const users = readStore(KEYS.USERS, []);
-          if (!errs.length && users.some(u => String(u.email || "").toLowerCase() === email)) {
-            errs.push(t("emailExistsErr"));
-          }
-
           if (errs.length) {
-            if (summary) {
-              summary.innerHTML = errs.map(m => `<div>• ${escapeHtml(m)}</div>`).join("");
-              summary.classList.remove("d-none");
-            }
-            registerForm.classList.add("sq-shake");
-            setTimeout(() => registerForm.classList.remove("sq-shake"), 400);
+            if (summary) { summary.innerHTML = errs.map(m => `<div>• ${escapeHtml(m)}</div>`).join(""); summary.classList.remove("d-none"); }
             return;
           }
-
           summary?.classList.add("d-none");
-          const newUser = { name, email, phone, passwordHash: hashPasswordSimple(password) };
-          users.push(newUser);
-          writeStore(KEYS.USERS, users);
-          const sessionUser = { name, email, phone };
-          writeStore(KEYS.SESSION, sessionUser);
-          activateSession(sessionUser);
-          notify(t("registerSuccess"));
+          const submit = registerForm.querySelector('[type="submit"]');
+          if (submit) submit.disabled = true;
+          try {
+            const { data, error } = await client.auth.signUp({
+              email, password,
+              options: { data: { full_name: name, phone }, emailRedirectTo: window.location.href.split("#")[0] }
+            });
+            if (error) throw error;
+            if (data.session && data.user) {
+              const sessionUser = { id: data.user.id, name, email, phone };
+              writeStore(KEYS.SESSION, sessionUser);
+              activateSession(sessionUser);
+              notify(t("registerSuccess"));
+            } else {
+              if (summary) {
+                summary.textContent = "تم إنشاء الحساب. افتح رسالة التأكيد التي أرسلناها إلى بريدك الإلكتروني، ثم ارجع وسجّل الدخول.";
+                summary.classList.remove("d-none");
+              }
+            }
+          } catch (err) {
+            if (summary) { summary.textContent = err.message || "تعذر إنشاء الحساب."; summary.classList.remove("d-none"); }
+          } finally { if (submit) submit.disabled = false; }
         });
       }
     }
@@ -2416,7 +2277,8 @@
       document.body.appendChild(backdrop);
     }
 
-    function performLogout() {
+    async function performLogout() {
+      try { await window.saqrSupabase?.auth.signOut(); } catch (err) { console.warn("Supabase sign-out:", err); }
       removeStore(KEYS.SESSION);
       closeModal("settingsModal");
       enterGuestStorefront();
@@ -3921,21 +3783,37 @@
       }
     });
 
-    (function init() {
-      hydrateStoresFromIndexedDb().then(() => {
-        updateOrdersBadges();
-      });
+    (async function init() {
+      hydrateStoresFromIndexedDb().then(() => updateOrdersBadges());
       initSkyBackdrop3D();
       setThemeMode(readStore(KEYS.THEME, "day"));
       setAccentColor(readStore(KEYS.ACCENT, "emerald"));
       applyPageLanguage(readStore(KEYS.LANG, "ar"));
       bindAuthForms();
       document.getElementById("jobApplyForm")?.addEventListener("submit", submitJobApplication);
-      const session = readStore(KEYS.SESSION, null);
-      if (session?.email) {
-        activateSession(session);
-      } else {
+      try {
+        const { data: { session } = {} , error } = await window.saqrSupabase.auth.getSession();
+        if (error) throw error;
+        if (session?.user) {
+          const u = session.user;
+          const meta = u.user_metadata || {};
+          const sessionUser = { id: u.id, name: meta.full_name || u.email, email: u.email, phone: meta.phone || "" };
+          writeStore(KEYS.SESSION, sessionUser);
+          activateSession(sessionUser);
+        } else {
+          removeStore(KEYS.SESSION);
+          enterGuestStorefront();
+        }
+        window.saqrSupabase.auth.onAuthStateChange((_event, newSession) => {
+          if (!newSession?.user) {
+            removeStore(KEYS.SESSION);
+            enterGuestStorefront();
+          }
+        });
+      } catch (err) {
+        console.error("Supabase session restore failed:", err);
         enterGuestStorefront();
+        notify("تعذر الاتصال بـ Supabase. راجع إعدادات المشروع والإنترنت.", "error");
       }
       openCanvas();
       updateOrdersBadges();
