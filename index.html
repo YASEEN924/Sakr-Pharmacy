@@ -397,6 +397,72 @@
       color: var(--text-main);
     }
 
+    /* شريط تتبع الطلب من 4 مراحل */
+    .sq-stepper {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.35rem;
+      margin-top: 0.85rem;
+      padding-top: 0.35rem;
+    }
+    .sq-stepper::before {
+      content: "";
+      position: absolute;
+      top: 1.08rem;
+      left: 12.5%;
+      right: 12.5%;
+      height: 3px;
+      background: var(--border-color);
+      border-radius: 999px;
+      z-index: 0;
+    }
+    .sq-step {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.28rem;
+    }
+    .sq-step-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 2px solid var(--border-color);
+      transition: 0.3s ease;
+    }
+    .sq-step.is-done .sq-step-dot {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .sq-step.is-current .sq-step-dot {
+      background: var(--surface);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+    .sq-step-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+    .sq-step.is-done .sq-step-label,
+    .sq-step.is-current .sq-step-label {
+      color: var(--text-main);
+      font-weight: 800;
+    }
+
     .sq-modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.58); backdrop-filter: blur(4px);
       z-index: 1080; display: none; align-items: center; justify-content: center; padding: 1rem;
@@ -640,7 +706,16 @@
           </div>
           <div>
             <label class="form-label fw-bold small">كلمة المرور</label>
-            <input id="regPassword" name="كلمة المرور" data-rule="strongPassword" type="password" class="form-control rounded-3" placeholder="8 أحرف+، حرف كبير، حرف صغير، ورقم" required />
+            <input id="regPassword" name="كلمة المرور" data-rule="strongPassword" type="password" class="form-control rounded-3" placeholder="8 أحرف+، حرف كبير، حرف صغير، ورقم" oninput="updatePasswordStrengthMeter()" required />
+            <div class="mt-2">
+              <div class="progress rounded-pill" style="height: 7px; background: var(--border-color);">
+                <div id="regPasswordStrengthBar" class="progress-bar rounded-pill" role="progressbar" style="width: 0%; transition: width 0.25s ease, background-color 0.25s ease;"></div>
+              </div>
+              <div class="d-flex justify-content-between align-items-center mt-1">
+                <small id="regPasswordStrengthLabel" class="fw-bold text-muted-theme">قوة كلمة المرور</small>
+                <small id="regPasswordStrengthHint" class="text-muted-theme">8+ أحرف، كبير، صغير، رقم</small>
+              </div>
+            </div>
             <div id="regPassError" class="field-error-msg d-none"></div>
           </div>
           <div>
@@ -1271,6 +1346,145 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const SAQR_APP_ID = typeof __app_id !== "undefined" ? __app_id : "saqr-pharmacy-v1";
+    let saqrDb = null;
+    let saqrAuth = null;
+    let saqrCloudReady = false;
+    let saqrApplyingCloudSnapshot = false;
+
+    function getCloudDocRef(collectionName, docId = "shared_state") {
+      if (!saqrDb) return null;
+      return doc(saqrDb, "artifacts", SAQR_APP_ID, "public", "data", collectionName, docId);
+    }
+
+    async function pushCloudCollection(collectionName, items) {
+      if (!saqrCloudReady || saqrApplyingCloudSnapshot) return;
+      const ref = getCloudDocRef(collectionName);
+      if (!ref) return;
+      try {
+        await setDoc(ref, {
+          items: Array.isArray(items) ? items : [],
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.warn("Cloud sync write error:", collectionName, err);
+      }
+    }
+
+    function mergeByIdNewestFirst(localList, cloudList) {
+      const map = new Map();
+      [...(Array.isArray(cloudList) ? cloudList : []), ...(Array.isArray(localList) ? localList : [])].forEach(item => {
+        if (!item || !item.id) return;
+        const prev = map.get(item.id);
+        if (!prev) {
+          map.set(item.id, item);
+        } else {
+          const prevTime = Number(prev.updatedAt || 0);
+          const nextTime = Number(item.updatedAt || 0);
+          map.set(item.id, nextTime >= prevTime ? item : prev);
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => {
+        const idA = String(a.id || "");
+        const idB = String(b.id || "");
+        return idB.localeCompare(idA);
+      });
+    }
+
+    function startCloudListeners() {
+      const ordersRef = getCloudDocRef("saqr_orders_sync");
+      if (ordersRef) {
+        onSnapshot(ordersRef, snap => {
+          if (!snap.exists()) return;
+          const data = snap.data() || {};
+          const cloudOrders = Array.isArray(data.items) ? data.items : [];
+          const localOrders = window.readStore("saqr_orders_v3", []);
+          const merged = mergeByIdNewestFirst(localOrders, cloudOrders);
+          saqrApplyingCloudSnapshot = true;
+          try {
+            localStorage.setItem("saqr_orders_v3", JSON.stringify(merged));
+          } catch {}
+          if (typeof window.persistToIndexedDb === "function") {
+            window.persistToIndexedDb("saqr_orders_v3", merged);
+          }
+          saqrApplyingCloudSnapshot = false;
+          if (typeof window.handleOrdersExternalUpdate === "function") {
+            window.handleOrdersExternalUpdate();
+          }
+        }, err => {
+          console.warn("Orders snapshot error:", err);
+        });
+      }
+
+      const jobsRef = getCloudDocRef("saqr_jobs_sync");
+      if (jobsRef) {
+        onSnapshot(jobsRef, snap => {
+          if (!snap.exists()) return;
+          const data = snap.data() || {};
+          const cloudJobs = Array.isArray(data.items) ? data.items : [];
+          const localJobs = window.readStore("saqr_job_applications_v1", []);
+          const merged = mergeByIdNewestFirst(localJobs, cloudJobs);
+          saqrApplyingCloudSnapshot = true;
+          try {
+            localStorage.setItem("saqr_job_applications_v1", JSON.stringify(merged));
+          } catch {}
+          if (typeof window.persistToIndexedDb === "function") {
+            window.persistToIndexedDb("saqr_job_applications_v1", merged);
+          }
+          saqrApplyingCloudSnapshot = false;
+          if (typeof window.handleOrdersExternalUpdate === "function") {
+            window.handleOrdersExternalUpdate();
+          }
+        }, err => {
+          console.warn("Jobs snapshot error:", err);
+        });
+      }
+    }
+
+    async function initSaqrCloudSync() {
+      try {
+        if (typeof __firebase_config === "undefined" || !__firebase_config) return;
+        const cfg = JSON.parse(__firebase_config);
+        const app = initializeApp(cfg);
+        saqrAuth = getAuth(app);
+        saqrDb = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(saqrAuth, __initial_auth_token);
+        } else {
+          await signInAnonymously(saqrAuth);
+        }
+        saqrCloudReady = Boolean(saqrAuth.currentUser);
+        if (!saqrCloudReady) return;
+
+        // دفع أي بيانات محلية أولية ثم بدء الاستماع اللحظي
+        const localOrders = window.readStore("saqr_orders_v3", []);
+        const localJobs = window.readStore("saqr_job_applications_v1", []);
+        if (localOrders.length) await pushCloudCollection("saqr_orders_sync", localOrders);
+        if (localJobs.length) await pushCloudCollection("saqr_jobs_sync", localJobs);
+        startCloudListeners();
+      } catch (err) {
+        console.warn("Saqr cloud init skipped:", err);
+      }
+    }
+
+    window.saqrSyncCloudNow = async function () {
+      if (!saqrCloudReady || saqrApplyingCloudSnapshot) return;
+      const orders = window.readStore("saqr_orders_v3", []);
+      const jobs = window.readStore("saqr_job_applications_v1", []);
+      await Promise.all([
+        pushCloudCollection("saqr_orders_sync", orders),
+        pushCloudCollection("saqr_jobs_sync", jobs)
+      ]);
+    };
+
+    initSaqrCloudSync();
+  </script>
   <script>
     const OTP_API = "http://localhost:3001";
     const ALLOWED_RECEIVER_EMAILS = [
@@ -1365,6 +1579,11 @@
         actionUploadRx: "رفع الروشتة وطلب الدواء",
         actionJobApply: "التقديم للشغل",
         actionSaveSettings: "حفظ الإعدادات",
+        quickAccountBlockedTitle: "الحساب السريع غير مسموح له بكده",
+        quickAccountBlockedBody: "الحساب السريع مخصص للتصفح فقط. اعمل حساب حقيقي أو سجل دخول عشان تطلب أدوية أو تقدم لشغل.",
+        quickAccountBlockedErr: "غير مسموح للحسابات السريعة بشراء المنتجات",
+        quickAccountJobBlockedErr: "غير مسموح للحسابات السريعة للتقديم على العمل",
+        quickAccountRxBlockedErr: "غير مسموح للحسابات السريعة برفع الروشتات",
         close: "إغلاق",
         noThanks: "لا شكراً",
         signUp: "اعمل حساب",
@@ -1475,6 +1694,11 @@
         actionUploadRx: "upload a prescription and request medicine",
         actionJobApply: "apply for a job",
         actionSaveSettings: "save settings",
+        quickAccountBlockedTitle: "Quick accounts can't do this",
+        quickAccountBlockedBody: "Quick accounts are for browsing only. Create a real account or sign in to place orders or apply for jobs.",
+        quickAccountBlockedErr: "Quick accounts are not allowed to purchase products",
+        quickAccountJobBlockedErr: "Quick accounts are not allowed to apply for jobs",
+        quickAccountRxBlockedErr: "Quick accounts are not allowed to upload prescriptions",
         close: "Close",
         noThanks: "No, thanks",
         signUp: "Sign Up",
@@ -1583,107 +1807,370 @@
       }
     }
 
+    const SAQR_IDB_NAME = "saqr_pharmacy_idb_v1";
+    const SAQR_IDB_STORE = "kv_store";
+    let saqrIdbPromise = null;
+
+    function openSaqrDb() {
+      if (saqrIdbPromise) return saqrIdbPromise;
+      saqrIdbPromise = new Promise(resolve => {
+        if (!("indexedDB" in window)) {
+          resolve(null);
+          return;
+        }
+        try {
+          const req = indexedDB.open(SAQR_IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(SAQR_IDB_STORE)) {
+              db.createObjectStore(SAQR_IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+      return saqrIdbPromise;
+    }
+
+    async function persistToIndexedDb(key, value) {
+      const db = await openSaqrDb();
+      if (!db) return;
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(SAQR_IDB_STORE, "readwrite");
+          tx.objectStore(SAQR_IDB_STORE).put(value, key);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch {}
+    }
+
+    window.persistToIndexedDb = persistToIndexedDb;
+
+    async function hydrateStoresFromIndexedDb() {
+      const db = await openSaqrDb();
+      if (!db) return;
+      const keysToHydrate = [
+        KEYS.USERS,
+        KEYS.SESSION,
+        KEYS.CART,
+        KEYS.FAVS,
+        KEYS.ORDERS,
+        KEYS.JOBS,
+        KEYS.SETTINGS,
+        KEYS.THEME,
+        KEYS.ACCENT,
+        KEYS.LANG
+      ];
+      try {
+        await Promise.all(keysToHydrate.map(key => new Promise(resolve => {
+          const tx = db.transaction(SAQR_IDB_STORE, "readonly");
+          const req = tx.objectStore(SAQR_IDB_STORE).get(key);
+          req.onsuccess = () => {
+            if (req.result !== undefined && localStorage.getItem(key) === null) {
+              try {
+                localStorage.setItem(key, JSON.stringify(req.result));
+              } catch {}
+            }
+            resolve();
+          };
+          req.onerror = () => resolve();
+        })));
+      } catch {}
+    }
+
     function writeStore(key, value) {
       try {
         localStorage.setItem(key, JSON.stringify(value));
       } catch {}
       persistToIndexedDb(key, value);
+      if ((key === KEYS.ORDERS || key === KEYS.JOBS) && typeof window.saqrSyncCloudNow === "function") {
+        window.saqrSyncCloudNow();
+      }
     }
 
     function removeStore(key) {
       try {
         localStorage.removeItem(key);
       } catch {}
-      deleteFromIndexedDb(key);
+      persistToIndexedDb(key, null);
     }
 
-    /* تخزين دائم إضافي عبر IndexedDB مع مزامنة تلقائية */
-    const SQ_DB_NAME = "saqr_pharmacy_persistent_db";
-    const SQ_DB_STORE = "kv_store";
-    let sqIdbInstance = null;
-
-    function openPersistentDb() {
-      return new Promise(resolve => {
-        if (sqIdbInstance) { resolve(sqIdbInstance); return; }
-        if (!("indexedDB" in window)) { resolve(null); return; }
-        try {
-          const req = indexedDB.open(SQ_DB_NAME, 1);
-          req.onupgradeneeded = () => {
-            const db = req.result;
-            if (!db.objectStoreNames.contains(SQ_DB_STORE)) {
-              db.createObjectStore(SQ_DB_STORE);
-            }
-          };
-          req.onsuccess = () => { sqIdbInstance = req.result; resolve(sqIdbInstance); };
-          req.onerror = () => resolve(null);
-        } catch {
-          resolve(null);
-        }
-      });
-    }
-
-    async function persistToIndexedDb(key, value) {
-      const db = await openPersistentDb();
-      if (!db) return;
-      try {
-        const tx = db.transaction(SQ_DB_STORE, "readwrite");
-        tx.objectStore(SQ_DB_STORE).put(value, key);
-      } catch {}
-    }
-
-    async function deleteFromIndexedDb(key) {
-      const db = await openPersistentDb();
-      if (!db) return;
-      try {
-        const tx = db.transaction(SQ_DB_STORE, "readwrite");
-        tx.objectStore(SQ_DB_STORE).delete(key);
-      } catch {}
-    }
-
-    async function hydrateStoresFromIndexedDb() {
-      const db = await openPersistentDb();
-      if (!db) return;
-      try {
-        const tx = db.transaction(SQ_DB_STORE, "readonly");
-        const store = tx.objectStore(SQ_DB_STORE);
-        const allKeys = Object.values(KEYS);
-        await Promise.all(allKeys.map(key => new Promise(res => {
-          const req = store.get(key);
-          req.onsuccess = () => {
-            if (req.result !== undefined && req.result !== null && localStorage.getItem(key) === null) {
-              try { localStorage.setItem(key, JSON.stringify(req.result)); } catch {}
-            }
-            res();
-          };
-          req.onerror = () => res();
-        })));
-      } catch {}
-    }
-
-    function hashPasswordSimple(pw) {
-      let h = 2166136261;
-      const str = String(pw || "");
-      for (let i = 0; i < str.length; i++) {
-        h ^= str.charCodeAt(i);
-        h = Math.imul(h, 16777619);
+    function hashPasswordSimple(password) {
+      // Deterministic lightweight client-side digest for local demo auth storage
+      const input = String(password || "");
+      let hash = 2166136261;
+      for (let i = 0; i < input.length; i++) {
+        hash ^= input.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
       }
-      return `sq_${(h >>> 0).toString(16)}`;
+      return `fnv1a_${(hash >>> 0).toString(16)}`;
     }
 
-    function escapeHtml(str) {
-      return String(str ?? "").replace(/[&<>"']/g, m => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+    function openAuthGate(tab = "login") {
+      document.body.classList.add("auth-locked");
+      document.getElementById("appShell")?.classList.add("d-none");
+      document.getElementById("authGate")?.classList.remove("d-none");
+      toggleCartDrawer(false);
+      switchAuthTab(tab);
     }
 
-    function notify(msg, type = "info") {
+    function switchAuthTab(tab = "login") {
+      const isRegister = tab === "register";
+      document.getElementById("forgotPasswordPanel")?.classList.add("d-none");
+      document.getElementById("tabLoginBtn")?.classList.toggle("active", !isRegister);
+      document.getElementById("tabRegisterBtn")?.classList.toggle("active", isRegister);
+      document.getElementById("loginForm")?.classList.toggle("d-none", isRegister);
+      document.getElementById("registerForm")?.classList.toggle("d-none", !isRegister);
+    }
+
+    function updatePasswordStrengthMeter() {
+      const pwd = document.getElementById("regPassword")?.value || "";
+      const bar = document.getElementById("regPasswordStrengthBar");
+      const label = document.getElementById("regPasswordStrengthLabel");
+      if (!bar || !label) return;
+
+      let score = 0;
+      if (pwd.length >= 8) score += 25;
+      if (/[A-Z]/.test(pwd)) score += 25;
+      if (/[a-z]/.test(pwd)) score += 25;
+      if (/\d/.test(pwd)) score += 25;
+
+      const isEn = getCurrentLang() === "en";
+      bar.style.width = `${score}%`;
+      if (score <= 25) {
+        bar.style.backgroundColor = "#dc3545";
+        label.textContent = isEn ? "Weak password" : "كلمة مرور ضعيفة";
+      } else if (score <= 50) {
+        bar.style.backgroundColor = "#d97706";
+        label.textContent = isEn ? "Fair password" : "متوسطة";
+      } else if (score <= 75) {
+        bar.style.backgroundColor = "#2563eb";
+        label.textContent = isEn ? "Good password" : "جيدة";
+      } else {
+        bar.style.backgroundColor = "#0f9d76";
+        label.textContent = isEn ? "Strong password" : "قوية";
+      }
+    }
+
+    function createQuickAccount() {
+      const quick = { name: "عميل صقر", email: "guest@saqr.local", phone: "" };
+      const users = readStore(KEYS.USERS, []);
+      if (!users.some(u => (u.email || "").toLowerCase() === quick.email)) {
+        users.push({ ...quick, passwordHash: hashPasswordSimple("SaqrGuest123") });
+        writeStore(KEYS.USERS, users);
+      }
+      writeStore(KEYS.SESSION, quick);
+      activateSession(quick);
+      notify(t("quickAccountSuccess"));
+    }
+
+    function openForgotPasswordFlow() {
+      document.getElementById("loginForm")?.classList.add("d-none");
+      document.getElementById("registerForm")?.classList.add("d-none");
+      document.getElementById("forgotPasswordPanel")?.classList.remove("d-none");
+      document.getElementById("otpStep1")?.classList.remove("d-none");
+      document.getElementById("otpStep2")?.classList.add("d-none");
+      document.getElementById("forgotSummary")?.classList.add("d-none");
+    }
+
+    function closeForgotPasswordFlow() {
+      document.getElementById("forgotPasswordPanel")?.classList.add("d-none");
+      switchAuthTab("login");
+    }
+
+    async function sendResetOtp() {
+      const identifier = (document.getElementById("otpIdentifier")?.value || "").trim().toLowerCase();
+      const errEl = document.getElementById("otpIdentifierError");
+      const summary = document.getElementById("forgotSummary");
+      if (!identifier) {
+        if (errEl) { errEl.innerHTML = `<div class="field-error-line">${escapeHtml(t("otpIdErr"))}</div>`; errEl.classList.remove("d-none"); }
+        return;
+      }
+      errEl?.classList.add("d-none");
+      summary?.classList.add("d-none");
+
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      writeStore(KEYS.OTP_RESET, { identifier, code, expiresAt: Date.now() + 10 * 60 * 1000 });
+
+      try {
+        await fetch(`${OTP_API}/send-otp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier, code })
+        });
+      } catch {}
+
+      document.getElementById("otpStep1")?.classList.add("d-none");
+      document.getElementById("otpStep2")?.classList.remove("d-none");
+      notify(`${t("otpSentToast")} (${code})`);
+    }
+
+    function verifyOtpAndResetPassword() {
+      const codeInput = (document.getElementById("otpCodeInput")?.value || "").trim();
+      const newPass = document.getElementById("otpNewPassword")?.value || "";
+      const confirmPass = document.getElementById("otpConfirmPassword")?.value || "";
+      const summary = document.getElementById("forgotSummary");
+      const savedOtp = readStore(KEYS.OTP_RESET, null);
+
+      const errs = [];
+      if (!/^\d{6}$/.test(codeInput) || !savedOtp || savedOtp.code !== codeInput || Date.now() > Number(savedOtp.expiresAt || 0)) {
+        errs.push(t("otpCodeErr"));
+      }
+      if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(newPass)) {
+        errs.push(t("regPassErr"));
+      }
+      if (newPass !== confirmPass) {
+        errs.push(t("regConfirmErr"));
+      }
+
+      if (errs.length) {
+        if (summary) {
+          summary.innerHTML = errs.map(e => `<div>• ${escapeHtml(e)}</div>`).join("");
+          summary.classList.remove("d-none");
+        }
+        return;
+      }
+
+      const users = readStore(KEYS.USERS, []);
+      const idx = users.findIndex(u =>
+        String(u.email || "").toLowerCase() === savedOtp.identifier ||
+        String(u.phone || "").trim() === savedOtp.identifier
+      );
+      if (idx !== -1) {
+        users[idx].passwordHash = hashPasswordSimple(newPass);
+        writeStore(KEYS.USERS, users);
+      }
+      removeStore(KEYS.OTP_RESET);
+      notify(t("otpResetSuccess"));
+      closeForgotPasswordFlow();
+    }
+
+    function bindAuthForms() {
+      const loginForm = document.getElementById("loginForm");
+      const registerForm = document.getElementById("registerForm");
+
+      if (loginForm && !loginForm.dataset.bound) {
+        loginForm.dataset.bound = "1";
+        loginForm.addEventListener("submit", e => {
+          e.preventDefault();
+          const identifier = (document.getElementById("loginEmail")?.value || "").trim().toLowerCase();
+          const password = document.getElementById("loginPassword")?.value || "";
+          const summary = document.getElementById("loginSummary");
+          const emailErr = document.getElementById("loginEmailError");
+          const passErr = document.getElementById("loginPassError");
+
+          [summary, emailErr, passErr].forEach(el => {
+            if (el) { el.innerHTML = ""; el.classList.add("d-none"); }
+          });
+
+          const errs = [];
+          if (!identifier) {
+            errs.push(t("authEmailRequired"));
+            if (emailErr) { emailErr.innerHTML = `<div class="field-error-line">${escapeHtml(t("authEmailRequired"))}</div>`; emailErr.classList.remove("d-none"); }
+          }
+          if (password.length < 8) {
+            errs.push(t("authPassRequired"));
+            if (passErr) { passErr.innerHTML = `<div class="field-error-line">${escapeHtml(t("authPassRequired"))}</div>`; passErr.classList.remove("d-none"); }
+          }
+          if (errs.length) {
+            if (summary) { summary.innerHTML = errs.map(m => `<div>• ${escapeHtml(m)}</div>`).join(""); summary.classList.remove("d-none"); }
+            loginForm.classList.add("sq-shake");
+            setTimeout(() => loginForm.classList.remove("sq-shake"), 400);
+            return;
+          }
+
+          const users = readStore(KEYS.USERS, []);
+          const user = users.find(u =>
+            String(u.email || "").toLowerCase() === identifier ||
+            String(u.phone || "").trim() === identifier
+          );
+          if (!user) {
+            if (summary) { summary.textContent = t("authNotFoundErr"); summary.classList.remove("d-none"); }
+            return;
+          }
+          if (user.passwordHash && user.passwordHash !== hashPasswordSimple(password)) {
+            if (summary) { summary.textContent = t("authWrongPassErr"); summary.classList.remove("d-none"); }
+            return;
+          }
+
+          const sessionUser = { name: user.name, email: user.email, phone: user.phone || "" };
+          writeStore(KEYS.SESSION, sessionUser);
+          activateSession(sessionUser);
+          notify(t("loginSuccess"));
+        });
+      }
+
+      if (registerForm && !registerForm.dataset.bound) {
+        registerForm.dataset.bound = "1";
+        registerForm.addEventListener("submit", e => {
+          e.preventDefault();
+          const name = (document.getElementById("regName")?.value || "").trim();
+          const email = (document.getElementById("regEmail")?.value || "").trim().toLowerCase();
+          const phone = (document.getElementById("regPhone")?.value || "").trim();
+          const password = document.getElementById("regPassword")?.value || "";
+          const confirm = document.getElementById("regConfirmPassword")?.value || "";
+          const summary = document.getElementById("registerSummary");
+
+          const errs = [];
+          if (name.length < 2) errs.push(t("regNameErr"));
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.push(t("regEmailErr"));
+          if (!/^01[0125]\d{8}$/.test(phone)) errs.push(t("regPhoneErr"));
+          if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password)) errs.push(t("regPassErr"));
+          if (password !== confirm) errs.push(t("regConfirmErr"));
+
+          const users = readStore(KEYS.USERS, []);
+          if (!errs.length && users.some(u => String(u.email || "").toLowerCase() === email)) {
+            errs.push(t("emailExistsErr"));
+          }
+
+          if (errs.length) {
+            if (summary) {
+              summary.innerHTML = errs.map(m => `<div>• ${escapeHtml(m)}</div>`).join("");
+              summary.classList.remove("d-none");
+            }
+            registerForm.classList.add("sq-shake");
+            setTimeout(() => registerForm.classList.remove("sq-shake"), 400);
+            return;
+          }
+
+          summary?.classList.add("d-none");
+          const newUser = { name, email, phone, passwordHash: hashPasswordSimple(password) };
+          users.push(newUser);
+          writeStore(KEYS.USERS, users);
+          const sessionUser = { name, email, phone };
+          writeStore(KEYS.SESSION, sessionUser);
+          activateSession(sessionUser);
+          notify(t("registerSuccess"));
+        });
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function notify(message, type = "info") {
       const wrap = document.getElementById("toastWrap");
       if (!wrap) return;
-      const el = document.createElement("div");
-      el.className = `sq-toast ${type === "error" ? "error" : ""}`;
-      el.textContent = msg;
-      wrap.appendChild(el);
-      setTimeout(() => el.remove(), 3400);
+      const toast = document.createElement("div");
+      toast.className = `sq-toast ${type === "error" ? "error" : ""}`;
+      toast.textContent = String(message || "");
+      wrap.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(8px)";
+        toast.style.transition = "0.25s ease";
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
     }
 
     function openModal(id) {
@@ -1699,28 +2186,25 @@
     }
 
     function isAuthenticatedUser() {
-      const s = readStore(KEYS.SESSION, null);
-      return Boolean(s && s.email);
+      const session = readStore(KEYS.SESSION, null);
+      return Boolean(session && session.email);
     }
 
-    function showAccountRequiredToast(actionLabel = "إتمام هذا الإجراء") {
+    function isQuickAccountSession() {
+      const session = readStore(KEYS.SESSION, null);
+      return String(session?.email || "").trim().toLowerCase() === "guest@saqr.local";
+    }
+
+    function showAccountRequiredToast(actionLabel = "") {
       const old = document.querySelector(".sq-cta-backdrop");
       if (old) old.remove();
-      const isEn = getCurrentLang() === "en";
-      const actionText = String(actionLabel || "").trim();
-      const titleMessage = isEn
-        ? `Create an account to ${actionText}`
-        : `اعمل حساب عشان ${actionText}`;
-      const subtitleMessage = isEn
-        ? "Create an account to unlock Saqr Pharmacy perks"
-        : "اعمل حساب عشان تفتح مزايا صيدلية صقر";
       const backdrop = document.createElement("div");
       backdrop.className = "sq-cta-backdrop";
       backdrop.innerHTML = `
         <div class="sq-cta-card">
-          <div class="sq-toast-icon"><i class="bi bi-person-plus-fill"></i></div>
-          <h5 class="fw-black mb-2">${escapeHtml(titleMessage)}</h5>
-          <p class="text-muted-theme small mb-0">${escapeHtml(subtitleMessage)}</p>
+          <div class="sq-toast-icon"><i class="bi bi-person-lock"></i></div>
+          <h5 class="fw-black mb-2">${escapeHtml(t("accountRequiredTitle"))}</h5>
+          <p class="text-muted-theme small mb-0">${escapeHtml(t("accountRequiredBody", { action: actionLabel || t("actionCheckout") }))}</p>
           <div class="d-flex justify-content-center gap-2 mt-4">
             <button type="button" class="btn btn-outline-secondary rounded-pill px-4" onclick="this.closest('.sq-cta-backdrop').remove()">${escapeHtml(t("noThanks"))}</button>
             <button type="button" class="btn btn-accent rounded-pill px-4 fw-bold" onclick="this.closest('.sq-cta-backdrop').remove(); openAuthGate('register');">${escapeHtml(t("signUp"))}</button>
@@ -1733,296 +2217,220 @@
     function showAccessDeniedCenterModal(kind = "inbox") {
       const old = document.querySelector(".sq-cta-backdrop");
       if (old) old.remove();
-      const isJobs = kind === "jobs";
-      const isRx = kind === "rx";
-      const isEn = getCurrentLang() === "en";
-      const title = isJobs ? t("jobsDeniedTitle") : isRx ? t("rxDeniedTitle") : t("inboxDeniedTitle");
-      const body = isJobs ? t("jobsDeniedBody") : isRx ? t("rxDeniedBody") : t("inboxDeniedBody");
-      const icon = isJobs ? "bi-people-fill" : isRx ? "bi-images" : "bi-shield-x";
-      const okLabel = isEn ? "OK" : "تمام";
+      const map = {
+        rx: { title: t("rxDeniedTitle"), body: t("rxDeniedBody") },
+        jobs: { title: t("jobsDeniedTitle"), body: t("jobsDeniedBody") },
+        admin: { title: t("adminDeniedTitle"), body: t("adminDeniedBody") },
+        inbox: { title: t("inboxDeniedTitle"), body: t("inboxDeniedBody") }
+      };
+      const info = map[kind] || map.inbox;
       const backdrop = document.createElement("div");
       backdrop.className = "sq-cta-backdrop";
       backdrop.innerHTML = `
         <div class="sq-cta-card" style="border-top-color: var(--danger);">
           <div class="sq-toast-icon" style="background: rgba(220, 53, 69, 0.14); color: var(--danger);">
-            <i class="bi ${icon}"></i>
+            <i class="bi bi-shield-lock-fill"></i>
           </div>
-          <h5 class="fw-black mb-2">${escapeHtml(title)}</h5>
-          <p class="text-muted-theme small mb-4">${escapeHtml(body)}</p>
-          <div class="d-flex justify-content-center">
-            <button type="button" class="btn btn-danger rounded-pill px-5 fw-bold" onclick="this.closest('.sq-cta-backdrop').remove()">${escapeHtml(okLabel)}</button>
+          <h5 class="fw-black mb-2">${escapeHtml(info.title)}</h5>
+          <p class="text-muted-theme small mb-0">${escapeHtml(info.body)}</p>
+          <div class="d-flex justify-content-center mt-4">
+            <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" onclick="this.closest('.sq-cta-backdrop').remove()">${escapeHtml(t("close"))}</button>
           </div>
         </div>
       `;
       document.body.appendChild(backdrop);
     }
 
-    function isAllowedAdminSession() {
-      const email = (readStore(KEYS.SESSION, null)?.email || "").trim().toLowerCase();
-      return ALLOWED_RECEIVER_EMAILS.includes(email) || ALLOWED_JOB_REVIEW_EMAILS.includes(email);
+    function guardRealAccount(actionLabel, errorTargetId = "", options = {}) {
+      if (!isAuthenticatedUser()) {
+        showAccountRequiredToast(actionLabel);
+        return false;
+      }
+      if (isQuickAccountSession()) {
+        const isJobContext = Boolean(options.isJob);
+        const isRxContext = Boolean(options.isRx);
+        const errMsg = isJobContext
+          ? t("quickAccountJobBlockedErr")
+          : (isRxContext ? t("quickAccountRxBlockedErr") : t("quickAccountBlockedErr"));
+        notify(errMsg, "error");
+        if (errorTargetId) {
+          const errEl = document.getElementById(errorTargetId);
+          if (errEl) {
+            errEl.innerHTML = `<div>• ${escapeHtml(errMsg)}</div>`;
+            errEl.classList.remove("d-none");
+          }
+        }
+        const old = document.querySelector(".sq-cta-backdrop");
+        if (old) old.remove();
+        const isEn = getCurrentLang() === "en";
+        const backdrop = document.createElement("div");
+        backdrop.className = "sq-cta-backdrop";
+        backdrop.innerHTML = `
+          <div class="sq-cta-card" style="border-top-color: var(--danger);">
+            <div class="sq-toast-icon" style="background: rgba(220, 53, 69, 0.14); color: var(--danger);">
+              <i class="bi bi-exclamation-octagon-fill"></i>
+            </div>
+            <h5 class="fw-black mb-2">${escapeHtml(errMsg)}</h5>
+            <p class="text-muted-theme small mb-0">${escapeHtml(t("quickAccountBlockedBody"))}</p>
+            <div class="d-flex justify-content-center gap-2 mt-4">
+              <button type="button" class="btn btn-outline-secondary rounded-pill px-4" onclick="this.closest('.sq-cta-backdrop').remove()">${escapeHtml(t("close"))}</button>
+              <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" onclick="this.closest('.sq-cta-backdrop').remove(); openAuthGate('register');">${escapeHtml(isEn ? "Create Real Account" : "اعمل حساب حقيقي")}</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(backdrop);
+        return false;
+      }
+      return true;
     }
 
-    function openAdminPanelModal() {
-      if (!isAuthenticatedUser() || !isAllowedAdminSession()) {
-        showAccessDeniedCenterModal("admin");
+    function openSettingsModal() {
+      if (!isAuthenticatedUser()) {
+        showAccountRequiredToast(t("actionOpenSettings"));
         return;
       }
-      openOrdersReceiverModal();
+      populateGovSelects();
+      const session = readStore(KEYS.SESSION, {}) || {};
+      const settings = readStore(KEYS.SETTINGS, {}) || {};
+      const nameInp = document.getElementById("settingsNameInput");
+      if (nameInp) nameInp.value = session.name || "";
+
+      const lastChange = Number(settings.lastNameChangeAt || 0);
+      const daysLeft = lastChange ? Math.ceil((30 * 24 * 60 * 60 * 1000 - (Date.now() - lastChange)) / (24 * 60 * 60 * 1000)) : 0;
+      const badge = document.getElementById("nameCooldownBadge");
+      const btn = document.getElementById("saveMonthlyNameBtn");
+      if (daysLeft > 0) {
+        if (badge) badge.textContent = getCurrentLang() === "en" ? `${daysLeft}d left` : `متبقي ${daysLeft} يوم`;
+        if (btn) btn.disabled = true;
+      } else {
+        if (badge) badge.textContent = getCurrentLang() === "en" ? "Available to change" : "متاح للتغيير";
+        if (btn) btn.disabled = false;
+      }
+
+      const addr = settings.address || {};
+      if (addr.gov) document.getElementById("setAddrGov").value = addr.gov;
+      document.getElementById("setAddrCity").value = addr.city || "";
+      document.getElementById("setAddrStreet").value = addr.street || "";
+      document.getElementById("setAddrBuilding").value = addr.building || "";
+      document.getElementById("setAddrFloor").value = addr.floor || "";
+      document.getElementById("setAddrUnit").value = addr.unit || "";
+      selectSettingsUnitType(addr.unitType || "شقة");
+
+      const prefs = settings.prefs || {};
+      document.getElementById("setDeliveryWindow").value = prefs.deliveryWindow || "asap";
+      document.getElementById("setGenericPolicy").value = prefs.genericPolicy || "ask";
+      document.getElementById("setPharmacyNotes").value = prefs.pharmacyNotes || "";
+      document.getElementById("setRxAlert").checked = Boolean(prefs.rxAlert);
+      document.getElementById("setOrderUpdates").checked = prefs.orderUpdates !== false;
+      document.getElementById("setSilentMode").checked = Boolean(prefs.silentMode);
+
+      openModal("settingsModal");
     }
 
-    function openAuthGate(tab = "login") {
-      document.body.classList.add("auth-locked");
-      document.getElementById("appShell").classList.add("d-none");
-      document.getElementById("authGate").classList.remove("d-none");
-      switchAuthTab(tab);
-    }
+    function saveMonthlyName() {
+      if (!guardRealAccount(t("actionSaveSettings"), "settingsSummary")) return;
+      const inp = document.getElementById("settingsNameInput");
+      const newName = (inp?.value || "").trim();
+      if (newName.length < 2) {
+        notify(t("invalidNameErr"), "error");
+        return;
+      }
+      const settings = readStore(KEYS.SETTINGS, {}) || {};
+      const lastChange = Number(settings.lastNameChangeAt || 0);
+      const cooldownMs = 30 * 24 * 60 * 60 * 1000;
+      if (lastChange && Date.now() - lastChange < cooldownMs) {
+        notify(getCurrentLang() === "en" ? "Name can only be changed once every 30 days." : "يُسمح بتغيير الاسم مرة واحدة فقط كل 30 يوماً.", "error");
+        return;
+      }
+      settings.lastNameChangeAt = Date.now();
+      writeStore(KEYS.SETTINGS, settings);
 
-    function switchAuthTab(tab) {
-      const isLogin = tab === "login";
-      document.getElementById("tabLoginBtn")?.classList.toggle("active", isLogin);
-      document.getElementById("tabRegisterBtn")?.classList.toggle("active", !isLogin);
-      document.getElementById("loginForm")?.classList.toggle("d-none", !isLogin);
-      document.getElementById("registerForm")?.classList.toggle("d-none", isLogin);
-      document.getElementById("forgotPasswordPanel")?.classList.add("d-none");
-    }
-
-    function openForgotPasswordFlow() {
-      document.getElementById("loginForm")?.classList.add("d-none");
-      document.getElementById("registerForm")?.classList.add("d-none");
-      document.getElementById("forgotPasswordPanel")?.classList.remove("d-none");
-      document.getElementById("otpStep1")?.classList.remove("d-none");
-      document.getElementById("otpStep2")?.classList.add("d-none");
-    }
-
-    function closeForgotPasswordFlow() {
-      document.getElementById("forgotPasswordPanel")?.classList.add("d-none");
-      switchAuthTab("login");
-    }
-
-    function bindAuthForms() {
-      document.getElementById("loginForm")?.addEventListener("submit", e => {
-        e.preventDefault();
-        const identifier = (document.getElementById("loginEmail")?.value || "").trim().toLowerCase();
-        const pass = document.getElementById("loginPassword")?.value || "";
-        const summary = document.getElementById("loginSummary");
-        const emailErr = document.getElementById("loginEmailError");
-        const passErr = document.getElementById("loginPassError");
-
-        const errs = [];
-        if (emailErr) { emailErr.textContent = ""; emailErr.classList.add("d-none"); }
-        if (passErr) { passErr.textContent = ""; passErr.classList.add("d-none"); }
-        if (summary) { summary.textContent = ""; summary.classList.add("d-none"); }
-
-        if (!identifier) {
-          errs.push(t("authEmailRequired"));
-          if (emailErr) { emailErr.textContent = t("authEmailRequired"); emailErr.classList.remove("d-none"); }
-        }
-        if (pass.length < 8) {
-          errs.push(t("authPassRequired"));
-          if (passErr) { passErr.textContent = t("authPassRequired"); passErr.classList.remove("d-none"); }
-        }
-        if (errs.length) {
-          if (summary) {
-            summary.innerHTML = errs.map(m => `<div>• ${escapeHtml(m)}</div>`).join("");
-            summary.classList.remove("d-none");
-          }
-          document.getElementById("loginForm")?.classList.remove("sq-shake");
-          void document.getElementById("loginForm")?.offsetWidth;
-          document.getElementById("loginForm")?.classList.add("sq-shake");
-          return;
-        }
-
+      const session = readStore(KEYS.SESSION, null);
+      if (session) {
+        session.name = newName;
+        writeStore(KEYS.SESSION, session);
         const users = readStore(KEYS.USERS, []);
-        const found = users.find(u =>
-          (u.email || "").toLowerCase() === identifier ||
-          (u.phone || "") === identifier
-        );
-
-        if (!found) {
-          const msg = t("authNotFoundErr");
-          if (emailErr) { emailErr.textContent = msg; emailErr.classList.remove("d-none"); }
-          if (summary) { summary.innerHTML = `<div>• ${escapeHtml(msg)}</div>`; summary.classList.remove("d-none"); }
-          document.getElementById("loginForm")?.classList.remove("sq-shake");
-          void document.getElementById("loginForm")?.offsetWidth;
-          document.getElementById("loginForm")?.classList.add("sq-shake");
-          return;
-        }
-
-        const inputHash = hashPasswordSimple(pass);
-        const isPasswordValid = found.passwordHash
-          ? found.passwordHash === inputHash
-          : found.password === pass;
-
-        if (!isPasswordValid) {
-          const msg = t("authWrongPassErr");
-          if (passErr) { passErr.textContent = msg; passErr.classList.remove("d-none"); }
-          if (summary) { summary.innerHTML = `<div>• ${escapeHtml(msg)}</div>`; summary.classList.remove("d-none"); }
-          document.getElementById("loginForm")?.classList.remove("sq-shake");
-          void document.getElementById("loginForm")?.offsetWidth;
-          document.getElementById("loginForm")?.classList.add("sq-shake");
-          return;
-        }
-
-        if (!found.passwordHash) {
-          found.passwordHash = inputHash;
-          delete found.password;
+        const uIdx = users.findIndex(u => (u.email || "").toLowerCase() === (session.email || "").toLowerCase());
+        if (uIdx !== -1) {
+          users[uIdx].name = newName;
           writeStore(KEYS.USERS, users);
         }
-
-        const sessionUser = { name: found.name, email: found.email, phone: found.phone };
-        writeStore(KEYS.SESSION, sessionUser);
-        activateSession(sessionUser);
-        notify(t("loginSuccess"));
-      });
-
-      document.getElementById("registerForm")?.addEventListener("submit", e => {
-        e.preventDefault();
-        const name = (document.getElementById("regName")?.value || "").trim();
-        const email = (document.getElementById("regEmail")?.value || "").trim().toLowerCase();
-        const phone = (document.getElementById("regPhone")?.value || "").trim();
-        const password = document.getElementById("regPassword")?.value || "";
-        const confirmPassword = document.getElementById("regConfirmPassword")?.value || "";
-        const summary = document.getElementById("registerSummary");
-
-        const setFieldErr = (id, msg) => {
-          const el = document.getElementById(id);
-          if (!el) return;
-          if (msg) { el.textContent = msg; el.classList.remove("d-none"); }
-          else { el.textContent = ""; el.classList.add("d-none"); }
-        };
-
-        const errs = [];
-        const nameMsg = name.length < 2 ? t("regNameErr") : "";
-        const emailMsg = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? t("regEmailErr") : "";
-        const phoneMsg = !/^01[0125]\d{8}$/.test(phone) ? t("regPhoneErr") : "";
-        const passMsg = !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password) ? t("regPassErr") : "";
-        const confirmMsg = password !== confirmPassword ? t("regConfirmErr") : "";
-
-        setFieldErr("regNameError", nameMsg);
-        setFieldErr("regEmailError", emailMsg);
-        setFieldErr("regPhoneError", phoneMsg);
-        setFieldErr("regPassError", passMsg);
-        setFieldErr("regConfirmError", confirmMsg);
-        [nameMsg, emailMsg, phoneMsg, passMsg, confirmMsg].forEach(m => { if (m) errs.push(m); });
-
-        if (summary) {
-          summary.classList.toggle("d-none", errs.length === 0);
-          summary.innerHTML = errs.map(m => `<div>• ${escapeHtml(m)}</div>`).join("");
-        }
-        if (errs.length) {
-          document.getElementById("registerForm")?.classList.remove("sq-shake");
-          void document.getElementById("registerForm")?.offsetWidth;
-          document.getElementById("registerForm")?.classList.add("sq-shake");
-          return;
-        }
-
-        const users = readStore(KEYS.USERS, []);
-        const alreadyExists = users.some(u =>
-          (u.email || "").toLowerCase() === email ||
-          (u.phone || "") === phone
-        );
-        if (alreadyExists) {
-          const msg = t("emailExistsErr");
-          setFieldErr("regEmailError", msg);
-          if (summary) { summary.innerHTML = `<div>• ${escapeHtml(msg)}</div>`; summary.classList.remove("d-none"); }
-          document.getElementById("registerForm")?.classList.remove("sq-shake");
-          void document.getElementById("registerForm")?.offsetWidth;
-          document.getElementById("registerForm")?.classList.add("sq-shake");
-          return;
-        }
-
-        const newUser = { name, email, phone, passwordHash: hashPasswordSimple(password) };
-        users.push(newUser);
-        writeStore(KEYS.USERS, users);
-        const sessionUser = { name, email, phone };
-        writeStore(KEYS.SESSION, sessionUser);
-        activateSession(sessionUser);
-        notify(t("registerSuccess"));
-      });
+        activateSession(session);
+      }
+      notify(t("nameUpdated"));
     }
 
-    function sendResetOtp() {
-      const idVal = (document.getElementById("otpIdentifier")?.value || "").trim();
-      const summary = document.getElementById("forgotSummary");
-      const errEl = document.getElementById("otpIdentifierError");
-      if (!idVal) {
-        const msg = t("otpIdErr");
-        if (errEl) { errEl.textContent = msg; errEl.classList.remove("d-none"); }
-        if (summary) { summary.textContent = msg; summary.classList.remove("d-none"); }
-        return;
-      }
-      if (errEl) { errEl.textContent = ""; errEl.classList.add("d-none"); }
-      if (summary) { summary.textContent = ""; summary.classList.add("d-none"); }
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      writeStore(KEYS.OTP_RESET, { identifier: idVal, code, expiresAt: Date.now() + 300000 });
-      document.getElementById("otpStep1")?.classList.add("d-none");
-      document.getElementById("otpStep2")?.classList.remove("d-none");
-      notify(`${t("otpSentToast")} (${code})`);
+    function saveSettingsPreferences() {
+      if (!guardRealAccount(t("actionSaveSettings"), "settingsSummary")) return;
+      const settings = readStore(KEYS.SETTINGS, {}) || {};
+      settings.address = {
+        gov: document.getElementById("setAddrGov")?.value || "",
+        city: (document.getElementById("setAddrCity")?.value || "").trim(),
+        street: (document.getElementById("setAddrStreet")?.value || "").trim(),
+        building: (document.getElementById("setAddrBuilding")?.value || "").trim(),
+        floor: (document.getElementById("setAddrFloor")?.value || "").trim(),
+        unit: (document.getElementById("setAddrUnit")?.value || "").trim(),
+        unitType: settingsUnitType
+      };
+      settings.prefs = {
+        deliveryWindow: document.getElementById("setDeliveryWindow")?.value || "asap",
+        genericPolicy: document.getElementById("setGenericPolicy")?.value || "ask",
+        pharmacyNotes: (document.getElementById("setPharmacyNotes")?.value || "").trim(),
+        rxAlert: Boolean(document.getElementById("setRxAlert")?.checked),
+        orderUpdates: Boolean(document.getElementById("setOrderUpdates")?.checked),
+        silentMode: Boolean(document.getElementById("setSilentMode")?.checked)
+      };
+      writeStore(KEYS.SETTINGS, settings);
+      closeModal("settingsModal");
+      notify(t("settingsSaved"));
     }
 
-    function verifyOtpAndResetPassword() {
-      const codeVal = (document.getElementById("otpCodeInput")?.value || "").trim();
-      const newPass = document.getElementById("otpNewPassword")?.value || "";
-      const confPass = document.getElementById("otpConfirmPassword")?.value || "";
-      const summary = document.getElementById("forgotSummary");
-      const saved = readStore(KEYS.OTP_RESET, null);
-      const errs = [];
-
-      const codeErr = document.getElementById("otpCodeError");
-      const passErr = document.getElementById("otpNewPassError");
-      const confErr = document.getElementById("otpConfirmPassError");
-      [codeErr, passErr, confErr].forEach(el => { if (el) { el.textContent = ""; el.classList.add("d-none"); } });
-
-      if (!saved || codeVal.length !== 6 || codeVal !== saved.code) {
-        errs.push(t("otpCodeErr"));
-        if (codeErr) { codeErr.textContent = t("otpCodeErr"); codeErr.classList.remove("d-none"); }
-      }
-      if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(newPass)) {
-        errs.push(t("regPassErr"));
-        if (passErr) { passErr.textContent = t("regPassErr"); passErr.classList.remove("d-none"); }
-      }
-      if (newPass !== confPass) {
-        errs.push(t("regConfirmErr"));
-        if (confErr) { confErr.textContent = t("regConfirmErr"); confErr.classList.remove("d-none"); }
-      }
-      if (errs.length) {
-        if (summary) {
-          summary.innerHTML = errs.map(m => `<div>• ${escapeHtml(m)}</div>`).join("");
-          summary.classList.remove("d-none");
-        }
-        return;
-      }
-
-      const users = readStore(KEYS.USERS, []);
-      const idx = users.findIndex(u => u.email.toLowerCase() === saved.identifier.toLowerCase() || u.phone === saved.identifier);
-      if (idx !== -1) {
-        users[idx].passwordHash = hashPasswordSimple(newPass);
-        delete users[idx].password;
-        writeStore(KEYS.USERS, users);
-      }
-      removeStore(KEYS.OTP_RESET);
-      if (summary) { summary.textContent = ""; summary.classList.add("d-none"); }
-      closeForgotPasswordFlow();
-      notify(t("otpResetSuccess"));
+    function resetSettingsDefaults() {
+      const settings = readStore(KEYS.SETTINGS, {}) || {};
+      delete settings.address;
+      delete settings.prefs;
+      writeStore(KEYS.SETTINGS, settings);
+      openSettingsModal();
+      notify(t("settingsReset"));
     }
 
-    function createQuickAccount() {
-      const quick = { name: "عميل صقر", email: "guest@saqr.local", phone: "01067768235" };
-      const users = readStore(KEYS.USERS, []);
-      if (!users.some(u => (u.email || "").toLowerCase() === quick.email)) {
-        users.push({ ...quick, passwordHash: hashPasswordSimple("SaqrGuest123") });
-        writeStore(KEYS.USERS, users);
-      }
-      writeStore(KEYS.SESSION, quick);
-      activateSession(quick);
-      notify(t("quickAccountSuccess"));
+    function requestLogoutConfirm() {
+      const old = document.querySelector(".sq-cta-backdrop");
+      if (old) old.remove();
+      const isEn = getCurrentLang() === "en";
+      const backdrop = document.createElement("div");
+      backdrop.className = "sq-cta-backdrop";
+      backdrop.innerHTML = `
+        <div class="sq-cta-card" style="border-top-color: var(--danger);">
+          <div class="sq-toast-icon" style="background: rgba(220, 53, 69, 0.14); color: var(--danger);">
+            <i class="bi bi-box-arrow-right"></i>
+          </div>
+          <h5 class="fw-black mb-2">${isEn ? "Are you sure you want to log out?" : "متأكد عاوز تخرج من حسابك؟"}</h5>
+          <p class="text-muted-theme small mb-0">${isEn ? "Your cart and saved settings stay safe, and you can sign back in anytime." : "سلتك وإعداداتك محفوظة، وهتقدر ترجع تسجل دخول في أي وقت وتتابع طلباتك."}</p>
+          <div class="d-flex justify-content-center gap-2 mt-4">
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" onclick="this.closest('.sq-cta-backdrop').remove()">${isEn ? "Stay Signed In" : "خليك في حسابك"}</button>
+            <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" onclick="this.closest('.sq-cta-backdrop').remove(); performLogout();">${isEn ? "Yes, Log Out" : "أيوه، سجل خروج"}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+    }
+
+    function performLogout() {
+      removeStore(KEYS.SESSION);
+      closeModal("settingsModal");
+      enterGuestStorefront();
+      notify(t("logoutSuccess"));
     }
 
     function activateSession(user) {
       document.body.classList.remove("auth-locked");
       document.getElementById("authGate").classList.add("d-none");
       document.getElementById("appShell").classList.remove("d-none");
-      document.getElementById("sessionUserLabel").textContent = `${user.name} • ${user.phone}`;
+      const isQuick = String(user?.email || "").trim().toLowerCase() === "guest@saqr.local";
+      document.getElementById("sessionUserLabel").textContent = isQuick
+        ? user.name
+        : (user.phone ? `${user.name} • ${user.phone}` : user.name);
       document.getElementById("guestAuthBtn")?.classList.add("d-none");
       document.getElementById("guestLoginBtn")?.classList.add("d-none");
       document.getElementById("settingsLogoutBtn")?.classList.remove("d-none");
@@ -2574,8 +2982,7 @@
     }
 
     function addToCart(id) {
-      if (!isAuthenticatedUser()) {
-        showAccountRequiredToast(t("actionAddToCart"));
+      if (!guardRealAccount(t("actionAddToCart"))) {
         return;
       }
       const item = CATALOG.find(m => m.id === id);
@@ -2590,8 +2997,7 @@
     }
 
     function addBundle(kind) {
-      if (!isAuthenticatedUser()) {
-        showAccountRequiredToast(t("actionAddToCart"));
+      if (!guardRealAccount(t("actionAddToCart"))) {
         return;
       }
       if (kind === "fever") { addToCart("MED-101"); addToCart("MED-105"); }
@@ -2699,8 +3105,7 @@
     }
 
     function openCheckoutModal() {
-      if (!isAuthenticatedUser()) {
-        showAccountRequiredToast(t("actionCheckout"));
+      if (!guardRealAccount(t("actionCheckout"))) {
         return;
       }
       const cart = readStore(KEYS.CART, []);
@@ -2781,6 +3186,9 @@
     }
 
     function confirmVodafoneOrder() {
+      if (!guardRealAccount(t("actionCheckout"), "checkoutSummary")) {
+        return;
+      }
       const sender = (document.getElementById("vfSenderPhone")?.value || "").trim();
       const confirmed = Boolean(document.getElementById("vfConfirmCheck")?.checked);
       const summary = document.getElementById("checkoutSummary");
@@ -2809,6 +3217,8 @@
       const order = {
         id: `ORD-${Date.now().toString().slice(-6)}`,
         date: new Date().toLocaleString("ar-EG"),
+        ownerEmail: (readStore(KEYS.SESSION, null)?.email || "").trim().toLowerCase(),
+        ownerPhone: (readStore(KEYS.SESSION, null)?.phone || "").trim(),
         items: cart,
         total,
         method: activePaymentMethod === "instapay" ? "InstaPay" : "Vodafone Cash",
@@ -2824,6 +3234,7 @@
       const orders = readStore(KEYS.ORDERS, []);
       orders.unshift(order);
       writeStore(KEYS.ORDERS, orders);
+      broadcastOrdersSync();
       writeStore(KEYS.CART, []);
       clearVfReceipt();
       updateCartUI();
@@ -2843,16 +3254,62 @@
           <strong>${escapeHtml(t("orderNumber"))}: ${escapeHtml(order.id)}</strong>
           <span class="badge rounded-pill" style="background:var(--accent-soft);color:var(--accent);">${escapeHtml(order.status)}</span>
         </div>
-        <div class="small text-muted-theme mb-3">${escapeHtml(order.date)} • ${escapeHtml(order.method)}</div>
-        <div class="vstack gap-1 mb-3">
-          ${(order.items || []).map(i => `<div class="d-flex justify-content-between small"><span>${escapeHtml(i.name)} × ${i.qty}</span><strong>${i.price * i.qty} ${cur}</strong></div>`).join("")}
+        <div class="small text-muted-theme mb-2">${escapeHtml(order.date || "")} • ${escapeHtml(order.method || "")}</div>
+        <div class="vstack gap-1 mb-2">
+          ${(order.items || []).map(i => `
+            <div class="d-flex justify-content-between small">
+              <span>${escapeHtml(i.name)} × ${i.qty}</span>
+              <strong>${i.price * i.qty} ${cur}</strong>
+            </div>
+          `).join("")}
         </div>
         <div class="border-top pt-2 d-flex justify-content-between fw-black">
           <span>${escapeHtml(t("total"))}</span>
-          <span class="text-accent">${order.total} ${cur}</span>
+          <span class="text-accent">${order.total || 0} ${cur}</span>
         </div>
       `;
       openModal("receiptModal");
+    }
+
+    function isOrderOwnedByCurrentUser(order) {
+      const session = readStore(KEYS.SESSION, null);
+      if (!session || !session.email) return false;
+      const curEmail = String(session.email).trim().toLowerCase();
+      const curPhone = String(session.phone || "").trim();
+      const ordEmail = String(order?.ownerEmail || "").trim().toLowerCase();
+      const ordPhone = String(order?.ownerPhone || "").trim();
+
+      if (ordEmail) return ordEmail === curEmail;
+      if (ordPhone && curPhone) return ordPhone === curPhone;
+      return false;
+    }
+
+    function renderOrderStepperHtml(status) {
+      const steps = [
+        { key: "قيد المراجعة", label: t("statusPending") },
+        { key: "تم التأكيد", label: t("statusConfirmed") },
+        { key: "جاري التوصيل", label: t("statusDelivering") },
+        { key: "تم التسليم", label: t("statusDelivered") }
+      ];
+      const rawIdx = ALLOWED_ORDER_STATUSES.indexOf(status);
+      const currentIdx = rawIdx === -1 ? 0 : rawIdx;
+      const progressPct = (currentIdx / (steps.length - 1)) * 100;
+
+      return `
+        <div class="sq-stepper" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="${currentIdx + 1}">
+          <div style="position:absolute;top:1.08rem;inset-inline-start:12.5%;width:${progressPct * 0.75}%;height:3px;background:var(--accent);border-radius:999px;z-index:0;transition:width 0.35s ease;"></div>
+          ${steps.map((st, idx) => {
+            const cls = idx < currentIdx ? "is-done" : (idx === currentIdx ? "is-current" : "");
+            const icon = idx < currentIdx ? '<i class="bi bi-check-lg"></i>' : String(idx + 1);
+            return `
+              <div class="sq-step ${cls}">
+                <span class="sq-step-dot">${icon}</span>
+                <span class="sq-step-label">${escapeHtml(st.label)}</span>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
     }
 
     function openCustomerOrdersModal() {
@@ -2860,7 +3317,7 @@
         showAccountRequiredToast(t("actionViewOrders"));
         return;
       }
-      const orders = readStore(KEYS.ORDERS, []);
+      const orders = readStore(KEYS.ORDERS, []).filter(isOrderOwnedByCurrentUser);
       const list = document.getElementById("customerOrdersList");
       if (!list) return;
       const cur = t("currency");
@@ -2873,12 +3330,15 @@
       };
       list.innerHTML = orders.length
         ? orders.map(o => `
-            <div class="p-3 rounded-4 border d-flex justify-content-between align-items-center" style="background:var(--surface-2);">
-              <div>
-                <div class="fw-black">${escapeHtml(o.id)}</div>
-                <small class="text-muted-theme">${escapeHtml(o.date)} • ${o.total} ${cur}</small>
+            <div class="p-3 rounded-4 border" style="background:var(--surface-2);">
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <div>
+                  <div class="fw-black">${escapeHtml(o.id)}</div>
+                  <small class="text-muted-theme">${escapeHtml(o.date)} • ${o.total} ${cur}</small>
+                </div>
+                <span class="badge rounded-pill px-3 py-2" style="background:var(--accent-soft);color:var(--accent);">${escapeHtml(isEn ? (statusMap[o.status] || o.status) : o.status)}</span>
               </div>
-              <span class="badge rounded-pill px-3 py-2" style="background:var(--accent-soft);color:var(--accent);">${escapeHtml(isEn ? (statusMap[o.status] || o.status) : o.status)}</span>
+              ${renderOrderStepperHtml(o.status)}
             </div>
           `).join("")
         : `<div class="text-center text-muted-theme py-4">${escapeHtml(t("noOrders"))}</div>`;
@@ -2964,12 +3424,18 @@
     }
 
     function updateOrderStatus(orderId, status) {
+      if (!isAllowedReceiverSession()) {
+        showAccessDeniedCenterModal("inbox");
+        return;
+      }
       if (!ALLOWED_ORDER_STATUSES.includes(status)) return;
       const orders = readStore(KEYS.ORDERS, []);
       const idx = orders.findIndex(o => o.id === orderId);
       if (idx === -1) return;
       orders[idx].status = status;
       writeStore(KEYS.ORDERS, orders);
+      broadcastOrdersSync();
+      updateOrdersBadges();
       notify(t("orderStatusUpdated", { id: orderId, status }));
     }
 
@@ -3056,8 +3522,7 @@
     }
 
     function openPrescriptionModal() {
-      if (!isAuthenticatedUser()) {
-        showAccountRequiredToast(t("actionUploadRx"));
+      if (!guardRealAccount(t("actionUploadRx"), "prescriptionError", { isRx: true })) {
         return;
       }
       clearRxUpload();
@@ -3092,69 +3557,52 @@
     }
 
     function submitPrescriptionRequest() {
-      if (!isAuthenticatedUser()) {
-        showAccountRequiredToast(t("actionUploadRx"));
+      if (!guardRealAccount(t("actionUploadRx"), "prescriptionError", { isRx: true })) {
         return;
       }
       const err = document.getElementById("prescriptionError");
       if (!rxDataUrl) {
-        if (err) { err.textContent = t("rxRequiredErr"); err.classList.remove("d-none"); }
+        if (err) {
+          err.textContent = t("rxRequiredErr");
+          err.classList.remove("d-none");
+        }
+        notify(t("rxRequiredErr"), "error");
         return;
       }
-      const notes = (document.getElementById("rxNotesInput")?.value || "").trim();
+      if (err) { err.textContent = ""; err.classList.add("d-none"); }
+
+      const session = readStore(KEYS.SESSION, null) || {};
       const settings = readStore(KEYS.SETTINGS, {});
+      const notes = (document.getElementById("rxNotesInput")?.value || "").trim();
       const order = {
         id: `RX-${Date.now().toString().slice(-6)}`,
         date: new Date().toLocaleString("ar-EG"),
-        items: [{ id: "RX-ITEM", name: "طلب روشتة طبية", price: 0, qty: 1 }],
-        total: 0,
-        method: "روشتة طبية",
-        prescriptionDataUrl: rxDataUrl,
-        prescriptionNotes: notes,
+        ownerEmail: (session.email || "").trim().toLowerCase(),
+        ownerPhone: (session.phone || "").trim(),
+        items: [{ id: "RX-ITEM", name: notes || "طلب دواء بروشتة", price: 0, qty: 1 }],
+        total: 35,
+        method: "Prescription Request",
         address: settings.address || {},
         prefsSnapshot: settings.prefs || {},
+        prescriptionDataUrl: rxDataUrl,
+        prescriptionName: rxFileName,
+        prescriptionNotes: notes,
         status: "قيد المراجعة"
       };
+
       const orders = readStore(KEYS.ORDERS, []);
       orders.unshift(order);
       writeStore(KEYS.ORDERS, orders);
+      broadcastOrdersSync();
+      clearRxUpload();
       updateOrdersBadges();
       closeModal("prescriptionModal");
       notify(t("rxSent"));
     }
 
-    function updateOrdersBadges() {
-      const count = String(readStore(KEYS.ORDERS, []).length);
-      document.getElementById("ordersCountBadge").textContent = count;
-      document.getElementById("customerOrdersBadge").textContent = count;
-    }
-    function updateOrdersBadges() {
-      const orders = readStore(KEYS.ORDERS, []);
-      const rxCount = orders.filter(o => Boolean(o.prescriptionDataUrl)).length;
-      const jobsCount = readStore(KEYS.JOBS, []).length;
-      const allowed = isAllowedReceiverSession();
-      const elOrders = document.getElementById("ordersCountBadge");
-      const elRx = document.getElementById("rxCountBadge");
-      const elJobs = document.getElementById("jobsCountBadge");
-      const elTotal = document.getElementById("reviewsTotalBadge");
-      if (elOrders) elOrders.textContent = String(allowed ? orders.length : 0);
-      if (elRx) elRx.textContent = String(allowed ? rxCount : 0);
-      if (elJobs) elJobs.textContent = String(allowed ? jobsCount : 0);
-      if (elTotal) elTotal.textContent = String(allowed ? (orders.length + jobsCount) : 0);
-    }
-
     let activeReviewsTab = "orders";
 
-    function openReviewsModal() {
-      if (!isAuthenticatedUser() || !isAllowedReceiverSession()) {
-        showAccessDeniedCenterModal("inbox");
-        return;
-      }
-      switchReviewsTab(activeReviewsTab);
-      openModal("reviewsModal");
-    }
-
-    function switchReviewsTab(tab) {
+    function switchReviewsTab(tab = "orders") {
       activeReviewsTab = ["orders", "rx", "jobs"].includes(tab) ? tab : "orders";
       document.getElementById("revTabOrdersBtn")?.classList.toggle("active", activeReviewsTab === "orders");
       document.getElementById("revTabRxBtn")?.classList.toggle("active", activeReviewsTab === "rx");
@@ -3162,9 +3610,19 @@
       document.getElementById("reviewsOrdersPane")?.classList.toggle("d-none", activeReviewsTab !== "orders");
       document.getElementById("reviewsRxPane")?.classList.toggle("d-none", activeReviewsTab !== "rx");
       document.getElementById("reviewsJobsPane")?.classList.toggle("d-none", activeReviewsTab !== "jobs");
-      if (activeReviewsTab === "orders") renderReviewsOrdersPane();
-      if (activeReviewsTab === "rx") renderReviewsRxPane();
-      if (activeReviewsTab === "jobs") renderReviewsJobsPane();
+      renderReviewsOrdersPane();
+      renderReviewsRxPane();
+      renderReviewsJobsPane();
+    }
+
+    function openReviewsModal() {
+      if (!isAuthenticatedUser() || !isAllowedReceiverSession()) {
+        showAccessDeniedCenterModal("inbox");
+        return;
+      }
+      updateOrdersBadges();
+      switchReviewsTab(activeReviewsTab);
+      openModal("reviewsModal");
     }
 
     function renderReviewsOrdersPane() {
@@ -3172,25 +3630,18 @@
       if (!pane) return;
       const orders = readStore(KEYS.ORDERS, []);
       const cur = t("currency");
-      const isEn = getCurrentLang() === "en";
-      const statusMap = {
-        "قيد المراجعة": t("statusPending"),
-        "تم التأكيد": t("statusConfirmed"),
-        "جاري التوصيل": t("statusDelivering"),
-        "تم التسليم": t("statusDelivered")
-      };
       pane.innerHTML = orders.length
         ? orders.map(o => `
             <div class="p-3 rounded-4 border d-flex flex-wrap justify-content-between align-items-center gap-2" style="background:var(--surface-2);">
               <div>
-                <div class="fw-black">${escapeHtml(o.id)} • <span class="text-accent">${o.total} ${cur}</span></div>
-                <small class="text-muted-theme">${escapeHtml(o.date)} • ${escapeHtml(o.method)}</small>
+                <div class="fw-black">${escapeHtml(o.id)} • <span class="text-accent">${o.total || 0} ${cur}</span></div>
+                <small class="text-muted-theme">${escapeHtml(o.date || "")} • ${escapeHtml(o.method || "")}</small>
               </div>
               <div class="d-flex flex-wrap gap-2 align-items-center">
                 <select class="form-select form-select-sm rounded-pill" style="width:auto;" onchange="updateOrderStatus('${escapeHtml(o.id)}', this.value)">
-                  ${ALLOWED_ORDER_STATUSES.map(st => `<option value="${st}" ${o.status === st ? "selected" : ""}>${escapeHtml(isEn ? (statusMap[st] || st) : st)}</option>`).join("")}
+                  ${ALLOWED_ORDER_STATUSES.map(st => `<option value="${st}" ${o.status === st ? "selected" : ""}>${escapeHtml(st)}</option>`).join("")}
                 </select>
-                <button type="button" class="btn btn-sm btn-accent rounded-pill px-3" onclick="openOrderDetailsModal('${escapeHtml(o.id)}')">${escapeHtml(isEn ? "Details" : "التفاصيل")}</button>
+                <button type="button" class="btn btn-sm btn-accent rounded-pill px-3" onclick="openOrderDetailsModal('${escapeHtml(o.id)}')">التفاصيل</button>
               </div>
             </div>
           `).join("")
@@ -3200,19 +3651,21 @@
     function renderReviewsRxPane() {
       const pane = document.getElementById("reviewsRxPane");
       if (!pane) return;
-      const rxOrders = readStore(KEYS.ORDERS, []).filter(o => Boolean(o.prescriptionDataUrl));
+      const rxOrders = readStore(KEYS.ORDERS, []).filter(o => o.prescriptionDataUrl);
       pane.innerHTML = rxOrders.length
-        ? rxOrders.map(o => `
-            <div class="p-3 rounded-4 border" style="background:var(--surface-2);">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <div class="fw-black">${escapeHtml(o.id)}</div>
-                <span class="badge rounded-pill" style="background:var(--accent-soft);color:var(--accent);">${escapeHtml(o.status)}</span>
+        ? `<div class="row g-3">${rxOrders.map(o => `
+            <div class="col-12 col-md-6">
+              <div class="p-3 rounded-4 border h-100" style="background:var(--surface-2);">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <strong class="small">${escapeHtml(o.id)}</strong>
+                  <small class="text-muted-theme">${escapeHtml(o.date || "")}</small>
+                </div>
+                <img src="${o.prescriptionDataUrl}" alt="RX" class="img-fluid rounded-3 mb-2" style="max-height:220px;width:100%;object-fit:cover;" />
+                ${o.prescriptionNotes ? `<div class="small text-muted-theme">${escapeHtml(o.prescriptionNotes)}</div>` : ""}
               </div>
-              <img src="${o.prescriptionDataUrl}" alt="RX" class="img-fluid rounded-3 mb-2" style="max-height:240px;" />
-              ${o.prescriptionNotes ? `<div class="small">${escapeHtml(o.prescriptionNotes)}</div>` : ""}
             </div>
-          `).join("")
-        : `<div class="text-center text-muted-theme py-4">لا توجد روشتات مرفوعة حالياً.</div>`;
+          `).join("")}</div>`
+        : `<div class="text-center text-muted-theme py-4">${escapeHtml(t("noPrescriptions"))}</div>`;
     }
 
     function renderReviewsJobsPane() {
@@ -3220,473 +3673,259 @@
       if (!pane) return;
       const apps = readStore(KEYS.JOBS, []);
       pane.innerHTML = apps.length
-        ? apps.map(a => {
-            const badgeText = a.decision === "accepted" ? t("jobAcceptedBadge") : a.decision === "rejected" ? t("jobRejectedBadge") : t("jobPendingBadge");
-            const badgeColor = a.decision === "accepted" ? "var(--accent)" : a.decision === "rejected" ? "var(--danger)" : "#d97706";
-            return `
-              <div class="p-3 rounded-4 border" style="background:var(--surface-2);">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                  <div>
-                    <div class="fw-black">${escapeHtml(a.name)} • <span class="text-accent">${escapeHtml(a.role)}</span></div>
-                    <small class="text-muted-theme">${escapeHtml(a.email)} • <span dir="ltr">${escapeHtml(a.phone)}</span> • ${escapeHtml(a.date)}</small>
-                  </div>
-                  <span class="badge rounded-pill px-3 py-2" style="background:var(--surface);color:${badgeColor};border:1px solid var(--border-color);">${badgeText}</span>
+        ? apps.map(a => `
+            <div class="p-3 rounded-4 border" style="background:var(--surface-2);">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div>
+                  <div class="fw-black">${escapeHtml(a.name)} • <span class="text-accent">${escapeHtml(a.role)}</span></div>
+                  <small class="text-muted-theme">${escapeHtml(a.email)} • <span dir="ltr">${escapeHtml(a.phone)}</span> • ${escapeHtml(a.date || "")}</small>
                 </div>
-                <div class="small mb-2">${escapeHtml(a.why)}</div>
-                <div class="d-flex flex-wrap gap-2">
-                  <button type="button" class="btn btn-sm btn-accent rounded-pill px-3 fw-bold" onclick="setJobDecision('${escapeHtml(a.id)}', 'accepted'); renderReviewsJobsPane();">${escapeHtml(t("jobApproveBtn"))}</button>
-                  <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" onclick="setJobDecision('${escapeHtml(a.id)}', 'rejected'); renderReviewsJobsPane();">${escapeHtml(t("jobRejectBtn"))}</button>
-                </div>
+                <span class="badge rounded-pill px-3 py-2" style="background:var(--surface);border:1px solid var(--border-color);">${escapeHtml(a.decision === "accepted" ? t("jobAcceptedBadge") : a.decision === "rejected" ? t("jobRejectedBadge") : t("jobPendingBadge"))}</span>
               </div>
-            `;
-          }).join("")
+              <div class="p-2 rounded-3 border small mb-2" style="background:var(--surface);">${escapeHtml(a.why || "")}</div>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-accent rounded-pill px-3 fw-bold" onclick="setJobDecision('${escapeHtml(a.id)}', 'accepted')">${escapeHtml(t("jobApproveBtn"))}</button>
+                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" onclick="setJobDecision('${escapeHtml(a.id)}', 'rejected')">${escapeHtml(t("jobRejectBtn"))}</button>
+              </div>
+            </div>
+          `).join("")
         : `<div class="text-center text-muted-theme py-4">${escapeHtml(t("noJobs"))}</div>`;
-    }
-
-    function updateJobsBadge() {
-      const el = document.getElementById("jobsCountBadge");
-      if (!el) return;
-      const apps = readStore(KEYS.JOBS, []);
-      el.textContent = String(isAllowedJobReviewerSession() ? apps.length : 0);
     }
 
     function renderJobDecisionBanner() {
       const banner = document.getElementById("jobDecisionBanner");
       if (!banner) return;
       const session = readStore(KEYS.SESSION, null);
-      const email = (session?.email || "").trim().toLowerCase();
-      const apps = readStore(KEYS.JOBS, []);
-      const mine = apps.find(a => (a.email || "").toLowerCase() === email);
-
-      if (!mine) {
-        banner.className = "d-none mb-3";
-        banner.innerHTML = "";
-        return;
-      }
-
-      if (mine.decision === "accepted") {
-        banner.className = "p-3 rounded-4 border mb-3";
-        banner.style.background = "var(--accent-soft)";
-        banner.style.borderColor = "var(--accent)";
-        const isEn = getCurrentLang() === "en";
-        banner.innerHTML = `
-          <div class="fw-black text-accent mb-1"><i class="bi bi-camera-video-fill me-1"></i> ${isEn ? "Congratulations! You are invited to a Zoom interview" : "مبروك! تم قبولك لمقابلة على Zoom"}</div>
-          <div class="small mb-2">${isEn ? `Management approved your application for <strong>${escapeHtml(mine.role)}</strong>. Leave your phone number so we can reach you with interview details:` : `فريق الإدارة وافق على طلبك لوظيفة <strong>${escapeHtml(mine.role)}</strong>. سيب رقمك هنا عشان نتواصل معاك ونبعتلك تفاصيل المقابلة:`}</div>
-          <div class="d-flex flex-wrap gap-2 align-items-center">
-            <input id="zoomContactPhoneInput" type="tel" class="form-control rounded-3" style="max-width:260px;" value="${escapeHtml(mine.zoomContactPhone || mine.phone || "")}" placeholder="${isEn ? "Contact phone number" : "رقم الهاتف للتواصل"}" />
-            <button type="button" class="btn btn-accent rounded-pill px-4 fw-bold" onclick="saveZoomContactPhone('${escapeHtml(mine.id)}')">${isEn ? "Save Number" : "حفظ الرقم للتواصل"}</button>
+      if (!session?.email) { banner.classList.add("d-none"); return; }
+      const apps = readStore(KEYS.JOBS, []).filter(a => (a.email || "").toLowerCase() === String(session.email).toLowerCase());
+      if (!apps.length) { banner.classList.add("d-none"); return; }
+      const latest = apps[0];
+      const statusText = latest.decision === "accepted" ? t("jobAcceptedBadge") : latest.decision === "rejected" ? t("jobRejectedBadge") : t("jobPendingBadge");
+      banner.className = "alert alert-info rounded-4 mb-3";
+      banner.innerHTML = `
+        <div class="fw-bold">${escapeHtml(latest.id)} • ${escapeHtml(statusText)}</div>
+        ${latest.decision === "accepted" ? `
+          <div class="d-flex gap-2 mt-2">
+            <input id="zoomContactPhoneInput" type="tel" class="form-control form-control-sm rounded-3" placeholder="010xxxxxxxx" value="${escapeHtml(latest.zoomContactPhone || session.phone || "")}" />
+            <button type="button" class="btn btn-sm btn-accent rounded-3 px-3" onclick="saveZoomContactPhone('${escapeHtml(latest.id)}')">حفظ</button>
           </div>
-          ${mine.zoomContactPhone ? `<div class="small text-accent fw-bold mt-2">${isEn ? "Saved contact number:" : "تم حفظ رقم التواصل:"} <span dir="ltr">${escapeHtml(mine.zoomContactPhone)}</span></div>` : ""}
-        `;
-      } else if (mine.decision === "rejected") {
-        const isEn = getCurrentLang() === "en";
-        banner.className = "alert alert-danger rounded-4 mb-3 small";
-        banner.innerHTML = `<div class="fw-black mb-1">${isEn ? `Sorry, your application for ${escapeHtml(mine.role)} was not accepted.` : `نعتذر، لم يتم قبول طلبك الحالي لوظيفة ${escapeHtml(mine.role)}.`}</div><div>${isEn ? "You may apply again in the future." : "يمكنك التقديم مرة أخرى مستقبلاً."}</div>`;
-      } else {
-        const isEn = getCurrentLang() === "en";
-        banner.className = "alert alert-warning rounded-4 mb-3 small";
-        banner.innerHTML = `<div class="fw-black">${isEn ? `Your application for ${escapeHtml(mine.role)} is under review.` : `طلبك لوظيفة ${escapeHtml(mine.role)} قيد المراجعة حالياً.`}</div>`;
+        ` : ""}
+      `;
+      banner.classList.remove("d-none");
+    }
+
+    function updateOrdersBadges() {
+      const orders = readStore(KEYS.ORDERS, []);
+      const jobs = readStore(KEYS.JOBS, []);
+      const rxCount = orders.filter(o => o.prescriptionDataUrl).length;
+      const ownedCount = isAuthenticatedUser() ? orders.filter(isOrderOwnedByCurrentUser).length : 0;
+      const custBadge = document.getElementById("customerOrdersBadge");
+      if (custBadge) custBadge.textContent = String(ownedCount);
+
+      const canReview = isAuthenticatedUser() && isAllowedReceiverSession();
+      const revBadge = document.getElementById("reviewsTotalBadge");
+      if (revBadge) revBadge.textContent = String(canReview ? (orders.length + jobs.length) : 0);
+
+      const ordTab = document.getElementById("ordersCountBadge");
+      const rxTab = document.getElementById("rxCountBadge");
+      const jobTab = document.getElementById("jobsCountBadge");
+      if (ordTab) ordTab.textContent = String(orders.length);
+      if (rxTab) rxTab.textContent = String(rxCount);
+      if (jobTab) jobTab.textContent = String(jobs.length);
+    }
+
+    function updateJobsBadge() {
+      updateOrdersBadges();
+    }
+
+    function initSkyBackdrop3D() {
+      const birdsLayer = document.getElementById("birdsLayer3D");
+      const starsLayer = document.getElementById("starsLayer3D");
+      const medsLayer = document.getElementById("zeroGMedsLayer3D");
+      if (birdsLayer && !birdsLayer.childElementCount) {
+        for (let i = 0; i < 4; i++) {
+          const b = document.createElement("div");
+          b.className = "bird-3d";
+          b.style.setProperty("--bird-y", `${14 + i * 9}vh`);
+          b.style.setProperty("--bird-dur", `${17 + i * 3}s`);
+          b.style.setProperty("--bird-delay", `${-i * 4}s`);
+          b.innerHTML = '<span class="bird-wing-3d left"></span><span class="bird-wing-3d right"></span>';
+          birdsLayer.appendChild(b);
+        }
+      }
+      if (starsLayer && !starsLayer.childElementCount) {
+        for (let i = 0; i < 24; i++) {
+          const s = document.createElement("div");
+          s.className = "star-3d";
+          const sz = (i % 3) + 2;
+          s.style.width = `${sz}px`;
+          s.style.height = `${sz}px`;
+          s.style.top = `${(i * 19) % 85}%`;
+          s.style.left = `${(i * 37) % 96}%`;
+          s.style.opacity = String(0.35 + (i % 5) * 0.14);
+          starsLayer.appendChild(s);
+        }
+      }
+      if (medsLayer && !medsLayer.childElementCount) {
+        const types = ["med-capsule-3d", "med-pill-3d", "med-bottle-3d"];
+        for (let i = 0; i < 6; i++) {
+          const m = document.createElement("div");
+          m.className = `med-float-3d ${types[i % types.length]}`;
+          m.style.setProperty("--med-x", `${12 + i * 14}%`);
+          m.style.setProperty("--med-y", `${22 + (i % 3) * 22}%`);
+          m.style.setProperty("--med-dur", `${11 + i * 2}s`);
+          medsLayer.appendChild(m);
+        }
       }
     }
 
     function openJobApplyModal() {
-      if (!isAuthenticatedUser()) {
-        showAccountRequiredToast(t("actionJobApply"));
+      if (!guardRealAccount(t("actionJobApply"), "", { isJob: true })) {
         return;
       }
-      const session = readStore(KEYS.SESSION, {});
-      const err = document.getElementById("jobApplyError");
-      if (err) { err.textContent = ""; err.classList.add("d-none"); }
-      const nameEl = document.getElementById("jobNameInput");
-      const emailEl = document.getElementById("jobEmailInput");
-      const phoneEl = document.getElementById("jobPhoneInput");
-      if (nameEl && !nameEl.value) nameEl.value = session.name || "";
-      if (emailEl && !emailEl.value) emailEl.value = session.email || "";
-      if (phoneEl && !phoneEl.value) phoneEl.value = session.phone || "";
+      const session = readStore(KEYS.SESSION, null) || {};
+      const nameInp = document.getElementById("jobNameInput");
+      const emailInp = document.getElementById("jobEmailInput");
+      const phoneInp = document.getElementById("jobPhoneInput");
+      const whyInp = document.getElementById("jobWhyInput");
+      if (nameInp && !nameInp.value) nameInp.value = session.name || "";
+      if (emailInp && !emailInp.value) emailInp.value = session.email || "";
+      if (phoneInp && !phoneInp.value) phoneInp.value = session.phone || "";
+      if (whyInp) whyInp.value = "";
+      document.getElementById("jobApplyError")?.classList.add("d-none");
       renderJobDecisionBanner();
       openModal("jobApplyModal");
     }
 
     function submitJobApplication(e) {
-      e.preventDefault();
-      if (!isAuthenticatedUser()) {
-        showAccountRequiredToast(t("actionJobApply"));
+      e?.preventDefault();
+      if (!guardRealAccount(t("actionJobApply"), "jobApplyError", { isJob: true })) {
         return;
       }
       const name = (document.getElementById("jobNameInput")?.value || "").trim();
       const email = (document.getElementById("jobEmailInput")?.value || "").trim().toLowerCase();
       const phone = (document.getElementById("jobPhoneInput")?.value || "").trim();
       const role = document.getElementById("jobRoleSelect")?.value || "صيدلي";
-      const experience = document.getElementById("jobExpSelect")?.value || "1 - 3 سنوات";
+      const exp = document.getElementById("jobExpSelect")?.value || "أقل من سنة";
       const shift = document.getElementById("jobShiftSelect")?.value || "شيفت صباحي";
       const why = (document.getElementById("jobWhyInput")?.value || "").trim();
-      const err = document.getElementById("jobApplyError");
+      const errEl = document.getElementById("jobApplyError");
 
       const errs = [];
-      if (name.length < 3) errs.push(t("jobErrName"));
+      if (name.length < 2) errs.push(t("jobErrName"));
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.push(t("jobErrEmail"));
       if (!/^01[0125]\d{8}$/.test(phone)) errs.push(t("jobErrPhone"));
-      if (why.length < 10) errs.push(t("jobErrWhy"));
+      if (why.length < 6) errs.push(t("jobErrWhy"));
 
       if (errs.length) {
-        if (err) {
-          err.innerHTML = errs.map(m => `<div>• ${escapeHtml(m)}</div>`).join("");
-          err.classList.remove("d-none");
+        if (errEl) {
+          errEl.innerHTML = errs.map(m => `<div>• ${escapeHtml(m)}</div>`).join("");
+          errEl.classList.remove("d-none");
         }
         return;
       }
+      errEl?.classList.add("d-none");
 
       const apps = readStore(KEYS.JOBS, []);
-      const appItem = {
+      apps.unshift({
         id: `JOB-${Date.now().toString().slice(-6)}`,
         date: new Date().toLocaleString("ar-EG"),
         name,
         email,
         phone,
         role,
-        experience,
+        exp,
         shift,
         why,
         decision: "pending",
-        zoomContactPhone: ""
-      };
-      apps.unshift(appItem);
+        zoomContactPhone: phone
+      });
       writeStore(KEYS.JOBS, apps);
-      updateJobsBadge();
-      renderJobDecisionBanner();
+      broadcastOrdersSync();
+      updateOrdersBadges();
+      closeModal("jobApplyModal");
       notify(t("jobSubmitted"));
     }
 
-    function saveZoomContactPhone(appId) {
-      const input = document.getElementById("zoomContactPhoneInput");
-      const phone = (input?.value || "").trim();
-      if (!/^01[0125]\d{8}$/.test(phone)) {
-        notify(t("zoomPhoneErr"), "error");
-        return;
-      }
-      const apps = readStore(KEYS.JOBS, []);
-      const idx = apps.findIndex(a => a.id === appId);
-      if (idx === -1) return;
-      apps[idx] = { ...apps[idx], zoomContactPhone: phone };
-      writeStore(KEYS.JOBS, apps);
-      renderJobDecisionBanner();
-      notify(t("zoomPhoneSaved"));
-    }
-
-    function openJobReviewModal() {
-      if (!isAuthenticatedUser() || !isAllowedJobReviewerSession()) {
-        showAccessDeniedCenterModal("jobs");
-        return;
-      }
-      const denied = document.getElementById("jobReviewDeniedBox");
-      const list = document.getElementById("jobApplicationsList");
-      denied?.classList.add("d-none");
-      list?.classList.remove("d-none");
-
-      const apps = readStore(KEYS.JOBS, []);
-      list.innerHTML = apps.length
-        ? apps.map(a => {
-            const badgeText = a.decision === "accepted" ? t("jobAcceptedBadge") : a.decision === "rejected" ? t("jobRejectedBadge") : t("jobPendingBadge");
-            const badgeColor = a.decision === "accepted" ? "var(--accent)" : a.decision === "rejected" ? "var(--danger)" : "#d97706";
-            return `
-              <div class="p-3 rounded-4 border" style="background:var(--surface-2);">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                  <div>
-                    <div class="fw-black">${escapeHtml(a.name)} • <span class="text-accent">${escapeHtml(a.role)}</span></div>
-                    <small class="text-muted-theme">${escapeHtml(a.email)} • <span dir="ltr">${escapeHtml(a.phone)}</span> • ${escapeHtml(a.date)}</small>
-                  </div>
-                  <span class="badge rounded-pill px-3 py-2" style="background:var(--surface);color:${badgeColor};border:1px solid var(--border-color);">${badgeText}</span>
-                </div>
-                <div class="small mb-2">
-                  <strong>${escapeHtml(t("jobExpLabel"))}:</strong> ${escapeHtml(a.experience)} • <strong>${escapeHtml(t("jobShiftLabel"))}:</strong> ${escapeHtml(a.shift)}
-                </div>
-                <div class="p-2 rounded-3 border small mb-2" style="background:var(--surface);">${escapeHtml(a.why)}</div>
-                ${a.zoomContactPhone ? `<div class="small text-accent fw-bold mb-2"><i class="bi bi-camera-video-fill me-1"></i> ${escapeHtml(t("jobZoomPhoneLabel"))}: <span dir="ltr">${escapeHtml(a.zoomContactPhone)}</span></div>` : ""}
-                <div class="d-flex flex-wrap gap-2">
-                  <button type="button" class="btn btn-sm btn-accent rounded-pill px-3 fw-bold" onclick="setJobDecision('${escapeHtml(a.id)}', 'accepted')">${escapeHtml(t("jobApproveBtn"))}</button>
-                  <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold" onclick="setJobDecision('${escapeHtml(a.id)}', 'rejected')">${escapeHtml(t("jobRejectBtn"))}</button>
-                </div>
-              </div>
-            `;
-          }).join("")
-        : `<div class="text-center text-muted-theme py-4">${escapeHtml(t("noJobs"))}</div>`;
-
-      openModal("jobReviewModal");
-    }
-
-    function setJobDecision(appId, decision) {
+    function setJobDecision(jobId, decision) {
       if (!isAllowedJobReviewerSession()) {
         notify(t("jobDecisionDenied"), "error");
         return;
       }
       const apps = readStore(KEYS.JOBS, []);
-      const idx = apps.findIndex(a => a.id === appId);
+      const idx = apps.findIndex(a => a.id === jobId);
       if (idx === -1) return;
-      apps[idx] = { ...apps[idx], decision };
+      apps[idx].decision = decision;
       writeStore(KEYS.JOBS, apps);
-      openJobReviewModal();
+      broadcastOrdersSync();
+      updateOrdersBadges();
+      renderReviewsJobsPane();
       notify(decision === "accepted" ? t("jobAcceptedToast") : t("jobRejectedToast"));
     }
 
-    function openSettingsModal() {
-      if (!isAuthenticatedUser()) {
-        showAccountRequiredToast(t("actionOpenSettings"));
+    function saveZoomContactPhone(jobId) {
+      const inp = document.getElementById("zoomContactPhoneInput");
+      const val = (inp?.value || "").trim();
+      if (!/^01[0125]\d{8}$/.test(val)) {
+        notify(t("zoomPhoneErr"), "error");
         return;
       }
-      populateGovSelects();
-      const session = readStore(KEYS.SESSION, {});
-      const settings = readStore(KEYS.SETTINGS, {});
-      document.getElementById("settingsNameInput").value = session.name || "";
-      if (settings.address) {
-        if (settings.address.gov) document.getElementById("setAddrGov").value = settings.address.gov;
-        document.getElementById("setAddrCity").value = settings.address.city || "";
-        document.getElementById("setAddrStreet").value = settings.address.street || "";
-        document.getElementById("setAddrBuilding").value = settings.address.building || "";
-        document.getElementById("setAddrFloor").value = settings.address.floor || "";
-        document.getElementById("setAddrUnit").value = settings.address.unit || "";
-        selectSettingsUnitType(settings.address.unitType || "شقة");
-      }
-      const prefs = settings.prefs || {};
-      document.getElementById("setDeliveryWindow").value = prefs.deliveryWindow || "asap";
-      document.getElementById("setGenericPolicy").value = prefs.genericPolicy || "ask";
-      document.getElementById("setPharmacyNotes").value = prefs.pharmacyNotes || "";
-      document.getElementById("setRxAlert").checked = Boolean(prefs.rxAlert);
-      document.getElementById("setOrderUpdates").checked = prefs.orderUpdates !== false;
-      document.getElementById("setSilentMode").checked = Boolean(prefs.silentMode);
-      openModal("settingsModal");
+      const apps = readStore(KEYS.JOBS, []);
+      const idx = apps.findIndex(a => a.id === jobId);
+      if (idx === -1) return;
+      apps[idx].zoomContactPhone = val;
+      writeStore(KEYS.JOBS, apps);
+      broadcastOrdersSync();
+      notify(t("zoomPhoneSaved"));
     }
 
-    function saveMonthlyName() {
-      const name = (document.getElementById("settingsNameInput")?.value || "").trim();
-      if (name.length < 2) { notify(t("invalidNameErr"), "error"); return; }
-      const session = readStore(KEYS.SESSION, {});
-      session.name = name;
-      writeStore(KEYS.SESSION, session);
-      document.getElementById("sessionUserLabel").textContent = `${session.name} • ${session.phone || ""}`;
-      notify(t("nameUpdated"));
-    }
+    const saqrBroadcastChannel = ("BroadcastChannel" in window)
+      ? new BroadcastChannel("saqr_pharmacy_sync_v1")
+      : null;
 
-    function saveSettingsPreferences() {
-      if (!isAuthenticatedUser()) {
-        showAccountRequiredToast(t("actionSaveSettings"));
-        return;
-      }
-      const settings = {
-        address: {
-          gov: document.getElementById("setAddrGov")?.value || "",
-          city: (document.getElementById("setAddrCity")?.value || "").trim(),
-          street: (document.getElementById("setAddrStreet")?.value || "").trim(),
-          building: (document.getElementById("setAddrBuilding")?.value || "").trim(),
-          floor: (document.getElementById("setAddrFloor")?.value || "").trim(),
-          unit: (document.getElementById("setAddrUnit")?.value || "").trim(),
-          unitType: settingsUnitType
-        },
-        prefs: {
-          deliveryWindow: document.getElementById("setDeliveryWindow")?.value || "asap",
-          genericPolicy: document.getElementById("setGenericPolicy")?.value || "ask",
-          pharmacyNotes: (document.getElementById("setPharmacyNotes")?.value || "").trim(),
-          rxAlert: Boolean(document.getElementById("setRxAlert")?.checked),
-          orderUpdates: Boolean(document.getElementById("setOrderUpdates")?.checked),
-          silentMode: Boolean(document.getElementById("setSilentMode")?.checked)
-        }
-      };
-      writeStore(KEYS.SETTINGS, settings);
-      closeModal("settingsModal");
-      notify(t("settingsSaved"));
-    }
-
-    function resetSettingsDefaults() {
-      removeStore(KEYS.SETTINGS);
-      openSettingsModal();
-      notify(t("settingsReset"));
-    }
-
-    function requestLogoutConfirm() {
-      const old = document.querySelector(".sq-cta-backdrop");
-      if (old) old.remove();
-      const isEn = getCurrentLang() === "en";
-      const title = isEn ? "Are you sure you want to sign out?" : "متأكد عاوز تخرج من حسابك؟";
-      const subtitle = isEn
-        ? "You can still browse the pharmacy, and sign back in anytime to access your cart and orders."
-        : "هتقدر تكمل تصفح الصيدلية، وترجع تسجل دخول في أي وقت لمتابعة سلتك وطلباتك.";
-      const confirmLabel = isEn ? "Sign Out" : "تأكيد الخروج";
-      const cancelLabel = isEn ? "Stay Signed In" : "خليك موجود";
-
-      const backdrop = document.createElement("div");
-      backdrop.className = "sq-cta-backdrop";
-      backdrop.innerHTML = `
-        <div class="sq-cta-card" style="border-top-color: var(--danger);">
-          <div class="sq-toast-icon" style="background: rgba(220, 53, 69, 0.14); color: var(--danger);">
-            <i class="bi bi-box-arrow-right"></i>
-          </div>
-          <h5 class="fw-black mb-2">${escapeHtml(title)}</h5>
-          <p class="text-muted-theme small mb-4">${escapeHtml(subtitle)}</p>
-          <div class="d-flex justify-content-center gap-2">
-            <button type="button" class="btn btn-outline-secondary rounded-pill px-4" onclick="this.closest('.sq-cta-backdrop').remove()">${escapeHtml(cancelLabel)}</button>
-            <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" id="confirmLogoutActionBtn">${escapeHtml(confirmLabel)}</button>
-          </div>
-        </div>
-      `;
-      document.body.appendChild(backdrop);
-
-      backdrop.querySelector("#confirmLogoutActionBtn")?.addEventListener("click", () => {
-        backdrop.remove();
-        localStorage.removeItem(KEYS.SESSION);
-        closeModal("settingsModal");
-        toggleCartDrawer(false);
-        enterGuestStorefront();
-        notify(t("logoutSuccess"));
-      });
-    }
-
-    // تعبئة بيانات تجريبية أول مرة لتجربة استقبال الطلبات وتفاصيلها ومراجعة التوظيف
-    function seedDemoPreviewData() {
-      const demoEmail = "yaseenkhaled16.11@gmail.com";
-      const users = readStore(KEYS.USERS, []);
-      if (!users.some(u => (u.email || "").toLowerCase() === demoEmail)) {
-        users.push({
-          name: "ياسين خالد",
-          email: demoEmail,
-          phone: "01067768235",
-          password: "DemoUser123"
-        });
-        writeStore(KEYS.USERS, users);
-      }
-
-      const orders = readStore(KEYS.ORDERS, []);
-      if (!orders.length) {
-        const sampleReceipt = "https://placehold.co/600x360/e60000/ffffff?text=Vodafone+Cash+Receipt";
-        const sampleRx = "https://placehold.co/600x360/0f9d76/ffffff?text=Prescription+RX";
-        writeStore(KEYS.ORDERS, [
-          {
-            id: "ORD-TEST-101",
-            date: new Date().toLocaleString("ar-EG"),
-            items: [
-              { id: "MED-101", name: "بنادول أدفانس 500 مجم", price: 48, qty: 2 },
-              { id: "MED-104", name: "فيتامين سي 1000 فوار", price: 72, qty: 1 }
-            ],
-            total: 203,
-            method: "Vodafone Cash",
-            senderPhone: "01067768235",
-            refNumber: "TX-DEMO-101",
-            receiptDataUrl: sampleReceipt,
-            receiptName: "vf-receipt-demo.png",
-            address: {
-              gov: "القاهرة",
-              city: "مدينة نصر",
-              street: "شارع عباس العقاد",
-              building: "24",
-              floor: "5",
-              unit: "12",
-              unitType: "شقة"
-            },
-            prefsSnapshot: {
-              deliveryWindow: "asap",
-              pharmacyNotes: "طلب اختبار لمعاينة الشكل والتفاصيل"
-            },
-            status: "قيد المراجعة"
-          },
-          {
-            id: "RX-TEST-202",
-            date: new Date().toLocaleString("ar-EG"),
-            items: [{ id: "RX-ITEM", name: "طلب روشتة طبية", price: 0, qty: 1 }],
-            total: 0,
-            method: "روشتة طبية",
-            prescriptionDataUrl: sampleRx,
-            prescriptionNotes: "محتاج أوجمنتين 1 جم لو متوفر",
-            address: {
-              gov: "الجيزة",
-              city: "الدقي",
-              street: "شارع التحرير",
-              building: "10",
-              floor: "3",
-              unit: "6",
-              unitType: "مكتب"
-            },
-            prefsSnapshot: {
-              deliveryWindow: "evening",
-              pharmacyNotes: "اتصل قبل الوصول"
-            },
-            status: "تم التأكيد"
-          }
-        ]);
-      }
-
-      const jobs = readStore(KEYS.JOBS, []);
-      if (!jobs.length) {
-        writeStore(KEYS.JOBS, [
-          {
-            id: "JOB-TEST-301",
-            date: new Date().toLocaleString("ar-EG"),
-            name: "سارة محمود",
-            email: "sara.demo@example.com",
-            phone: "01123456789",
-            role: "صيدلي",
-            experience: "1 - 3 سنوات",
-            shift: "شيفت صباحي",
-            why: "خبرة في صرف الأدوية ومراجعة الروشتات والتعامل مع العملاء.",
-            decision: "pending",
-            zoomContactPhone: ""
-          }
-        ]);
+    function broadcastOrdersSync() {
+      try {
+        saqrBroadcastChannel?.postMessage({ type: "orders_updated", at: Date.now() });
+      } catch {}
+      if (typeof window.saqrSyncCloudNow === "function") {
+        window.saqrSyncCloudNow();
       }
     }
+
+    function handleOrdersExternalUpdate() {
+      updateOrdersBadges();
+      if (document.getElementById("customerOrdersModal")?.classList.contains("show")) {
+        openCustomerOrdersModal();
+      }
+      renderReviewsOrdersPane();
+      renderReviewsRxPane();
+      renderReviewsJobsPane();
+      renderJobDecisionBanner();
+    }
+
+    saqrBroadcastChannel?.addEventListener("message", handleOrdersExternalUpdate);
+    window.addEventListener("storage", e => {
+      if (!e.key || e.key === KEYS.ORDERS || e.key === KEYS.JOBS) {
+        handleOrdersExternalUpdate();
+      }
+    });
 
     (function init() {
+      hydrateStoresFromIndexedDb().then(() => {
+        updateOrdersBadges();
+      });
+      initSkyBackdrop3D();
       setThemeMode(readStore(KEYS.THEME, "day"));
       setAccentColor(readStore(KEYS.ACCENT, "emerald"));
       applyPageLanguage(readStore(KEYS.LANG, "ar"));
       bindAuthForms();
       document.getElementById("jobApplyForm")?.addEventListener("submit", submitJobApplication);
-      const existingOrders = readStore(KEYS.ORDERS, []);
-      if (!existingOrders.length) {
-        writeStore(KEYS.ORDERS, [
-          {
-            id: "ORD-TEST-101",
-            date: new Date().toLocaleString("ar-EG"),
-            items: [{ id: "MED-101", name: "بنادول أدفانس 500 مجم", price: 48, qty: 2 }],
-            total: 131,
-            method: "Vodafone Cash",
-            address: { gov: "القاهرة", city: "مدينة نصر", street: "مصطفى النحاس", building: "12", floor: "3", unit: "7", unitType: "شقة" },
-            status: "قيد المراجعة"
-          },
-          {
-            id: "RX-TEST-202",
-            date: new Date().toLocaleString("ar-EG"),
-            items: [{ id: "RX-ITEM", name: "طلب روشتة طبية", price: 0, qty: 1 }],
-            total: 0,
-            method: "روشتة طبية",
-            prescriptionDataUrl: "https://placehold.co/600x360/0f9d76/ffffff?text=Saqr+Prescription+Test",
-            prescriptionNotes: "أوجمنتين 1 جم + فيتامين سي",
-            address: { gov: "الجيزة", city: "الدقي", street: "التحرير", building: "5", floor: "2", unit: "4", unitType: "شقة" },
-            status: "قيد المراجعة"
-          }
-        ]);
+      const session = readStore(KEYS.SESSION, null);
+      if (session?.email) {
+        activateSession(session);
+      } else {
+        enterGuestStorefront();
       }
-      const existingJobs = readStore(KEYS.JOBS, []);
-      if (!existingJobs.length) {
-        writeStore(KEYS.JOBS, [
-          {
-            id: "JOB-TEST-303",
-            date: new Date().toLocaleString("ar-EG"),
-            name: "كريم محمود",
-            email: "karim@example.com",
-            phone: "01012345678",
-            role: "صيدلي",
-            experience: "1 - 3 سنوات",
-            shift: "شيفت صباحي",
-            why: "خبرة في صرف الأدوية والتعامل مع الروشتات.",
-            decision: "pending",
-            zoomContactPhone: ""
-          }
-        ]);
-      }
-      let session = readStore(KEYS.SESSION, null);
-      if (!session?.email || ALLOWED_RECEIVER_EMAILS.includes(String(session.email).toLowerCase())) {
-        session = { name: "عميل صقر", email: "guest@saqr.local", phone: "01067768235" };
-        writeStore(KEYS.SESSION, session);
-      }
-      activateSession(session);
       updateOrdersBadges();
     })();
   </script>
