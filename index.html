@@ -1,0 +1,2212 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="day" data-accent="emerald">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صيدلية صقر - متجر دوائي متكامل</title>
+
+  <!-- خط عربي واضح وحديث -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Bootstrap 5.3 RTL + Bootstrap Icons -->
+  <link id="bsCss" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" />
+  <link id="bsIcons" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+  <style>
+    /* متغيرات التصميم والألوان للوضع الصباحي والليلي */
+    :root {
+      --bg-page: #dff2fc;
+      --surface: rgba(255, 255, 255, 0.9);
+      --surface-2: rgba(240, 248, 251, 0.92);
+      --text-main: #0f1f1c;
+      --text-muted: #4b615d;
+      --border-color: rgba(15, 31, 28, 0.13);
+      --placeholder-color: #637974;
+      --accent: #0f9d76;
+      --accent-dark: #0a785a;
+      --accent-soft: rgba(15, 157, 118, 0.15);
+      --shadow-card: 0 12px 30px rgba(15, 31, 28, 0.08);
+      --shadow-lift: 0 20px 42px rgba(15, 31, 28, 0.16);
+      --danger: #dc3545;
+      --warning: #d97706;
+    }
+
+    html[data-theme="night"] {
+      --bg-page: #060c16;
+      --surface: rgba(14, 24, 36, 0.88);
+      --surface-2: rgba(22, 36, 52, 0.9);
+      --text-main: #eff7f5;
+      --text-muted: #9eb5b0;
+      --border-color: rgba(239, 247, 245, 0.14);
+      --placeholder-color: #a6bdb7;
+      --shadow-card: 0 14px 34px rgba(0, 0, 0, 0.5);
+      --shadow-lift: 0 24px 50px rgba(0, 0, 0, 0.68);
+    }
+
+    /* ألوان التمييز المتاحة */
+    html[data-accent="emerald"] { --accent: #0f9d76; --accent-dark: #0a785a; --accent-soft: rgba(15, 157, 118, 0.15); }
+    html[data-accent="sapphire"] { --accent: #2563eb; --accent-dark: #1d4ed8; --accent-soft: rgba(37, 99, 235, 0.15); }
+    html[data-accent="amber"] { --accent: #d97706; --accent-dark: #b45309; --accent-soft: rgba(217, 119, 6, 0.16); }
+    html[data-accent="crimson"] { --accent: #e11d48; --accent-dark: #be123c; --accent-soft: rgba(225, 29, 72, 0.15); }
+    html[data-accent="violet"] { --accent: #7c3aed; --accent-dark: #6d28d9; --accent-soft: rgba(124, 58, 237, 0.15); }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Cairo", system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      transition: background-color 0.35s ease, color 0.35s ease;
+      overflow-x: hidden;
+    }
+
+    /* عزل طبقات الواجهة فوق خلفية السماء ثلاثية الأبعاد */
+    #authGate,
+    #appShell {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* خلفية السماء ثلاثية الأبعاد التفاعلية مع المؤشر */
+    #skyBackdrop3D {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      perspective: 1200px;
+      background: linear-gradient(180deg, #6ec3f7 0%, #bfe6fb 56%, #eef8fd 100%);
+      transition: background 0.65s ease;
+    }
+
+    html[data-theme="night"] #skyBackdrop3D {
+      background: radial-gradient(circle at 22% 16%, rgba(30, 58, 95, 0.55), transparent 48%),
+                  linear-gradient(180deg, #040812 0%, #0a1528 58%, #102038 100%);
+    }
+
+    .sky-scene-3d {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .sky-layer {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+    }
+
+    .day-elements,
+    .night-elements {
+      position: absolute;
+      inset: 0;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    html[data-theme="day"] .night-elements {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    html[data-theme="night"] .day-elements {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    /* الشمس الكلاسيكية المضيئة ثلاثية الأبعاد */
+    .sun-3d {
+      position: absolute;
+      top: 7%;
+      right: 10%;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fffef0 0%, #fde047 45%, #f59e0b 85%, #ea580c 100%);
+      box-shadow: 0 0 42px rgba(251, 191, 36, 0.8), 0 0 110px rgba(245, 158, 11, 0.45);
+      transform-style: preserve-3d;
+    }
+
+    .sun-3d::before {
+      content: "";
+      position: absolute;
+      inset: -24px;
+      border-radius: 50%;
+      border: 2px dashed rgba(253, 224, 71, 0.55);
+      animation: sunRaysSpin 28s linear infinite;
+    }
+
+    .sun-3d::after {
+      content: "";
+      position: absolute;
+      inset: -44px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(253, 224, 71, 0.25) 0%, transparent 70%);
+    }
+
+    @keyframes sunRaysSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* سحب صباحية ناعمة */
+    .cloud-3d {
+      position: absolute;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      filter: blur(1px);
+      box-shadow: 0 10px 28px rgba(255, 255, 255, 0.35);
+    }
+
+    .cloud-3d::before,
+    .cloud-3d::after {
+      content: "";
+      position: absolute;
+      background: inherit;
+      border-radius: 50%;
+    }
+
+    .cloud-3d.c1 {
+      width: 170px;
+      height: 48px;
+      top: 19%;
+      left: 12%;
+      animation: cloudDrift 34s ease-in-out infinite alternate;
+    }
+    .cloud-3d.c1::before { width: 78px; height: 78px; top: -38px; left: 24px; }
+    .cloud-3d.c1::after { width: 62px; height: 62px; top: -26px; right: 22px; }
+
+    .cloud-3d.c2 {
+      width: 135px;
+      height: 38px;
+      top: 34%;
+      left: 58%;
+      opacity: 0.6;
+      animation: cloudDrift 42s ease-in-out infinite alternate-reverse;
+    }
+    .cloud-3d.c2::before { width: 60px; height: 60px; top: -28px; left: 18px; }
+    .cloud-3d.c2::after { width: 48px; height: 48px; top: -20px; right: 16px; }
+
+    @keyframes cloudDrift {
+      from { transform: translateX(-24px); }
+      to { transform: translateX(36px); }
+    }
+
+    /* طيور ثلاثية الأبعاد متجهة للأمام (يسار -> يمين) بأجنحة ترفرف */
+    .bird-3d {
+      position: absolute;
+      left: -140px;
+      width: 58px;
+      height: 34px;
+      transform-style: preserve-3d;
+      animation: birdGlide var(--dur, 20s) linear var(--delay, 0s) infinite;
+    }
+
+    .bird-rig {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform: scale(var(--sc, 1));
+      transform-style: preserve-3d;
+    }
+
+    .bird-body {
+      position: absolute;
+      left: 13px;
+      top: 14px;
+      width: 28px;
+      height: 10px;
+      border-radius: 60% 80% 70% 50%;
+      background: linear-gradient(180deg, #334155, #0f172a);
+    }
+
+    .bird-head {
+      position: absolute;
+      right: 11px;
+      top: 11px;
+      width: 10px;
+      height: 9px;
+      border-radius: 50%;
+      background: #1e293b;
+    }
+
+    .bird-beak {
+      position: absolute;
+      right: 3px;
+      top: 14px;
+      width: 0;
+      height: 0;
+      border-top: 2.5px solid transparent;
+      border-bottom: 2.5px solid transparent;
+      border-left: 8px solid #f59e0b;
+    }
+
+    .bird-tail {
+      position: absolute;
+      left: 2px;
+      top: 13px;
+      width: 14px;
+      height: 8px;
+      border-radius: 40% 0 0 40%;
+      background: #1e293b;
+      transform: rotate(8deg);
+    }
+
+    .bird-wing {
+      position: absolute;
+      left: 17px;
+      top: 13px;
+      width: 22px;
+      height: 8px;
+      border-radius: 100% 60% 20% 80%;
+      transform-origin: 50% 85%;
+    }
+
+    .bird-wing.back {
+      background: #475569;
+      animation: wingFlapBack var(--flap, 0.48s) ease-in-out infinite;
+    }
+
+    .bird-wing.front {
+      background: #0f172a;
+      animation: wingFlapFront var(--flap, 0.48s) ease-in-out infinite;
+    }
+
+    @keyframes birdGlide {
+      0% { transform: translate3d(-140px, 0, 0); }
+      50% { transform: translate3d(calc(50vw), -14px, 24px); }
+      100% { transform: translate3d(calc(100vw + 160px), 6px, 0); }
+    }
+
+    @keyframes wingFlapFront {
+      0%, 100% { transform: rotateX(0deg) rotateZ(-14deg); }
+      50% { transform: rotateX(68deg) rotateZ(24deg); }
+    }
+
+    @keyframes wingFlapBack {
+      0%, 100% { transform: rotateX(0deg) rotateZ(12deg); }
+      50% { transform: rotateX(-62deg) rotateZ(-20deg); }
+    }
+
+    /* النجوم الليلية */
+    .star-3d {
+      position: absolute;
+      border-radius: 50%;
+      background: #fffbeb;
+      box-shadow: 0 0 6px rgba(254, 240, 138, 0.85);
+      animation: starTwinkle var(--tw, 3.2s) ease-in-out var(--delay, 0s) infinite;
+    }
+
+    @keyframes starTwinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+
+    /* هلال ليلي ثلاثي الأبعاد حقيقي ومنير بسمك أوسع قليلاً بدون قرص مكتمل */
+    .moon-wrap-3d {
+      position: absolute;
+      top: 7%;
+      right: clamp(24px, 7vw, 110px);
+      left: auto;
+      width: 196px;
+      height: 196px;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .moon-halo-3d {
+      position: absolute;
+      inset: -26px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.28) 0%, rgba(186, 230, 253, 0.12) 48%, transparent 72%);
+      filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .moon-svg-3d {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 0 18px rgba(254, 240, 138, 0.72)) drop-shadow(0 0 38px rgba(251, 191, 36, 0.36));
+    }
+
+    .moon-crescent-path {
+      fill: url(#moonCrescentLitGrad);
+    }
+
+    /* أدوية متطايرة منعدمة الجاذبية ثلاثية الأبعاد في وضع الليل */
+    .med-3d {
+      position: absolute;
+      transform-style: preserve-3d;
+      animation: medZeroG var(--dur, 16s) ease-in-out var(--delay, 0s) infinite alternate;
+    }
+
+    @keyframes medZeroG {
+      0% {
+        transform: translate3d(0, 0, var(--z, 20px)) rotate(var(--rot, 0deg)) rotateY(-12deg);
+      }
+      50% {
+        transform: translate3d(var(--dx, 18px), var(--dy, -22px), calc(var(--z, 20px) + 24px)) rotate(calc(var(--rot, 0deg) + 14deg)) rotateY(16deg);
+      }
+      100% {
+        transform: translate3d(calc(var(--dx, 18px) * -0.6), calc(var(--dy, -22px) * 0.5), var(--z, 20px)) rotate(calc(var(--rot, 0deg) - 10deg)) rotateY(-8deg);
+      }
+    }
+
+    .capsule-3d {
+      width: 68px;
+      height: 26px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ef4444 0% 50%, #f8fafc 50% 100%);
+      box-shadow: inset 0 -4px 8px rgba(0, 0, 0, 0.25), 0 12px 24px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .blister-3d {
+      width: 92px;
+      height: 56px;
+      border-radius: 12px;
+      padding: 8px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: linear-gradient(135deg, rgba(226, 232, 240, 0.65), rgba(148, 163, 184, 0.35));
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 14px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .blister-bubble {
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff, #38bdf8 75%, #0284c7 100%);
+      box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.25);
+    }
+
+    .dropper-3d {
+      width: 44px;
+      height: 76px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.35));
+    }
+
+    .dropper-bulb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50% 50% 25% 25%;
+      background: linear-gradient(180deg, #475569, #0f172a);
+    }
+
+    .dropper-bottle {
+      width: 38px;
+      height: 50px;
+      border-radius: 10px 10px 16px 16px;
+      background: linear-gradient(135deg, rgba(167, 243, 208, 0.9), rgba(16, 185, 129, 0.72));
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .tablet-3d {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #ffffff, #e2e8f0 70%, #94a3b8 100%);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.32);
+      position: relative;
+    }
+
+    .tablet-3d::after {
+      content: "";
+      position: absolute;
+      left: 7px;
+      right: 7px;
+      top: 50%;
+      height: 2px;
+      background: rgba(100, 116, 139, 0.55);
+      transform: translateY(-50%);
+    }
+
+    /* زر التبديل ثلاثي الأبعاد للشمس والهلال */
+    .theme-3d-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.32rem 0.72rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: var(--surface);
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .theme-3d-toggle:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lift);
+    }
+
+    .theme-3d-orb {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 35% 35%, #fffef0, #f59e0b);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    .theme-3d-crescent-svg {
+      width: 16px;
+      height: 16px;
+      opacity: 0;
+      transform: scale(0.5) rotate(-35deg);
+      transition: opacity 0.35s ease, transform 0.4s ease;
+    }
+
+    html[data-theme="night"] .theme-3d-orb {
+      background: radial-gradient(circle at 35% 35%, #1e293b, #0f172a);
+      box-shadow: 0 0 12px rgba(254, 240, 138, 0.55);
+      transform: rotate(360deg);
+    }
+
+    html[data-theme="night"] .theme-3d-crescent-svg {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #skyBackdrop3D,
+      .sky-scene-3d,
+      .sun-3d::before,
+      .cloud-3d,
+      .bird-3d,
+      .bird-wing,
+      .star-3d,
+      .med-3d,
+      .moon-wrap-3d,
+      .moon-halo-3d {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    .text-accent { color: var(--accent) !important; }
+    .text-muted-theme { color: var(--text-muted) !important; }
+    .fw-black { font-weight: 900; }
+
+    .btn-accent {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #fff;
+      border: none;
+      box-shadow: 0 8px 20px var(--accent-soft);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+    }
+    .btn-accent:hover, .btn-accent:focus {
+      color: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px var(--accent-soft);
+      filter: brightness(1.04);
+    }
+
+    .form-control, .form-select {
+      background-color: var(--surface-2);
+      color: var(--text-main);
+      border-color: var(--border-color);
+      transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.25s ease;
+    }
+    .form-control::placeholder {
+      color: var(--placeholder-color) !important;
+      opacity: 1 !important;
+    }
+    .form-control:focus, .form-select:focus {
+      background-color: var(--surface);
+      color: var(--text-main);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 0.22rem var(--accent-soft);
+    }
+
+    /* شريط قياس قوة كلمة المرور */
+    .pw-strength-box { margin-top: 0.45rem; }
+    .pw-meter-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-color);
+      overflow: hidden;
+    }
+    .pw-meter-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--danger);
+      transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.28s ease;
+    }
+    .pw-rule-chip {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.14rem 0.5rem;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      transition: all 0.2s ease;
+    }
+    .pw-rule-chip.met {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    html[data-theme="night"] .pw-rule-chip.met { color: var(--text-main); }
+
+    /* شريط التنقل العلوي */
+    .sq-navbar {
+      position: sticky;
+      top: 0;
+      z-index: 1030;
+      backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    /* البطاقات والعمق البصري */
+    .sq-card {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.25s ease;
+    }
+    .sq-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(120deg, transparent 20%, rgba(255,255,255,0.16) 50%, transparent 80%);
+      transform: translateX(-140%);
+      transition: transform 0.7s ease;
+    }
+    .sq-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-lift);
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--border-color));
+    }
+    .sq-card:hover::after { transform: translateX(140%); }
+
+    @keyframes sqFadeUp {
+      from { opacity: 0; transform: translateY(18px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes sqPopIn {
+      0% { opacity: 0; transform: scale(0.84); }
+      70% { transform: scale(1.06); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes sqShake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-8px); }
+      36% { transform: translateX(8px); }
+      54% { transform: translateX(-6px); }
+      72% { transform: translateX(6px); }
+      90% { transform: translateX(-3px); }
+    }
+    @keyframes sqFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .sq-fade-up { animation: sqFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .sq-pop-in { animation: sqPopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .sq-shake { animation: sqShake 0.42s ease both; }
+    .sq-float { animation: sqFloat 3.4s ease-in-out infinite; }
+
+    .cat-pill {
+      border: 1px solid var(--border-color);
+      background: var(--surface);
+      color: var(--text-main);
+      border-radius: 999px;
+      padding: 0.45rem 0.95rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: all 0.22s ease;
+    }
+    .cat-pill:hover, .cat-pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .swatch-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--border-color);
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+    .swatch-btn:hover, .swatch-btn.active {
+      transform: scale(1.2);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .field-error-msg {
+      color: var(--danger);
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-top: 0.32rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      animation: sqFadeUp 0.25s ease both;
+    }
+    .field-error-line { display: flex; align-items: flex-start; gap: 0.35rem; }
+    .caps-hint {
+      color: var(--warning);
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-top: 0.28rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .validation-summary {
+      background: rgba(220, 53, 69, 0.1);
+      border: 1px solid rgba(220, 53, 69, 0.35);
+      border-radius: 14px;
+      padding: 0.75rem 1rem;
+      color: var(--danger);
+      animation: sqShake 0.4s ease both;
+    }
+
+    .sq-stepper { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .sq-stepper-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-dark)); transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .sq-toast-wrap {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 1.25rem;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      max-width: min(92vw, 380px);
+    }
+    .sq-toast {
+      background: var(--surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-right: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 0.75rem 1rem;
+      box-shadow: var(--shadow-lift);
+      font-weight: 700;
+      font-size: 0.9rem;
+      animation: sqFadeUp 0.28s ease both;
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .sq-toast.error { border-right-color: var(--danger); }
+    .sq-toast.leaving { opacity: 0; transform: translateY(12px); }
+
+    .unit-choice-card {
+      border: 1.5px solid var(--border-color);
+      border-radius: 14px;
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      background: var(--surface-2);
+      transition: all 0.2s ease;
+      flex: 1;
+    }
+    .unit-choice-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--text-main);
+    }
+
+    .sq-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(4px);
+      z-index: 1080;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .sq-modal-backdrop.show { display: flex; }
+    .sq-modal-dialog {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 22px;
+      box-shadow: var(--shadow-lift);
+      animation: sqPopIn 0.28s ease both;
+    }
+
+    #cartDrawer.sq-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: min(92vw, 410px);
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border-color);
+      box-shadow: var(--shadow-lift);
+      z-index: 1070;
+      transform: translateX(-105%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+    }
+    #cartDrawer.sq-drawer.open { transform: translateX(0); }
+
+    .otp-status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: var(--text-muted); }
+    .otp-status-dot.online { background: #16a34a; }
+    .otp-status-dot.offline { background: var(--danger); }
+
+    @media print {
+      .no-print, #skyBackdrop3D { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- خلفية السماء ثلاثية الأبعاد التفاعلية مع المؤشر -->
+  <div id="skyBackdrop3D" class="no-print" aria-hidden="true">
+    <div id="skyScene3D" class="sky-scene-3d">
+      <div class="day-elements">
+        <div class="sky-layer" style="transform: translateZ(26px);">
+          <div class="cloud-3d c1"></div>
+          <div class="cloud-3d c2"></div>
+        </div>
+        <div class="sky-layer" style="transform: translateZ(72px);">
+          <div class="sun-3d"></div>
+        </div>
+        <div id="birdsLayer3D" class="sky-layer" style="transform: translateZ(56px);"></div>
+      </div>
+
+      <div class="night-elements">
+        <div id="starsLayer3D" class="sky-layer" style="transform: translateZ(-40px);"></div>
+        <div class="sky-layer" style="transform: translateZ(78px);">
+          <div id="moonWrap3D" class="moon-wrap-3d">
+            <div id="moonHalo3D" class="moon-halo-3d"></div>
+            <svg class="moon-svg-3d" viewBox="0 0 240 240" role="img" aria-label="هلال منير ثلاثي الأبعاد">
+              <defs>
+                <linearGradient id="moonCrescentLitGrad" x1="22%" y1="10%" x2="88%" y2="90%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="40%" stop-color="#fef9c3" />
+                  <stop offset="80%" stop-color="#fde047" />
+                  <stop offset="100%" stop-color="#bae6fd" />
+                </linearGradient>
+                <clipPath id="crescentShapeClip">
+                  <path d="M 164 16 A 99 99 0 1 0 164 224 A 55 83 0 1 1 164 16 Z" />
+                </clipPath>
+              </defs>
+              <path class="moon-crescent-path" d="M 164 16 A 99 99 0 1 0 164 224 A 55 83 0 1 1 164 16 Z" />
+              <g clip-path="url(#crescentShapeClip)">
+                <path d="M 157 24 A 91 91 0 1 0 157 216 A 53 80 0 1 1 157 24 Z" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="2.6" />
+                <g fill="rgba(180, 130, 45, 0.22)">
+                  <circle cx="166" cy="64" r="5.5" />
+                  <circle cx="192" cy="112" r="7" />
+                  <circle cx="178" cy="164" r="5" />
+                  <circle cx="148" cy="196" r="5.5" />
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div id="medsLayer3D" class="sky-layer" style="transform: translateZ(48px);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- حاوية الإشعارات -->
+  <div id="toastWrap" class="sq-toast-wrap no-print" aria-live="polite"></div>
+
+  <!-- بوابة تسجيل الدخول وإنشاء الحساب واستعادة كلمة المرور (OTP) -->
+  <section id="authGate" class="min-vh-100 d-flex align-items-center justify-content-center py-4 px-3">
+    <div class="container" style="max-width: 540px;">
+      <div class="sq-card p-4 p-md-5 sq-fade-up">
+        <div class="text-center mb-4">
+          <div class="d-inline-flex align-items-center justify-content-center rounded-4 mb-2 sq-float"
+               style="width:68px;height:68px;background:var(--accent-soft);color:var(--accent);font-size:2rem;">
+            <i class="bi bi-capsule-pill"></i>
+          </div>
+          <h1 class="fw-black fs-3 m-0">صيدلية صقر</h1>
+          <p class="text-muted-theme small mt-1 mb-0">رعاية دوائية متكاملة وتوصيل سريع لجميع محافظات مصر</p>
+        </div>
+
+        <!-- أزرار تبديل الثيم ثلاثي الأبعاد والألوان -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 p-2 rounded-4" style="background:var(--surface-2);">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <button id="themeToggle3D" type="button" class="theme-3d-toggle" onclick="toggleDayNight3D()" title="تبديل صباحي / ليلي">
+              <span class="theme-3d-orb">
+                <svg class="theme-3d-crescent-svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#fef08a" d="M16.5 3.4A8.8 8.8 0 1 0 20.6 17.5 7.4 7.8 0 1 1 16.5 3.4Z" />
+                </svg>
+              </span>
+              <span class="fw-black">صيدلية صقر</span>
+              <span id="themeToggle3DLabel" class="small text-muted-theme">صباحي</span>
+            </button>
+          </div>
+          <div class="d-flex align-items-center gap-1" aria-label="ألوان الواجهة">
+            <button type="button" class="swatch-btn" data-accent-val="emerald" style="background:#0f9d76;" onclick="setAccentColor('emerald')" title="زمردي"></button>
+            <button type="button" class="swatch-btn" data-accent-val="sapphire" style="background:#2563eb;" onclick="setAccentColor('sapphire')" title="أزرق"></button>
+            <button type="button" class="swatch-btn" data-accent-val="amber" style="background:#d97706;" onclick="setAccentColor('amber')" title="كهرماني"></button>
+            <button type="button" class="swatch-btn" data-accent-val="crimson" style="background:#e11d48;" onclick="setAccentColor('crimson')" title="قرمزي"></button>
+            <button type="button" class="swatch-btn" data-accent-val="violet" style="background:#7c3aed;" onclick="setAccentColor('violet')" title="بنفسجي"></button>
+          </div>
+        </div>
+
+        <!-- تبويبات الدخول والإنشاء -->
+        <div id="authTabs" class="nav nav-pills nav-fill gap-2 mb-4">
+          <button id="tabLoginBtn" type="button" class="nav-link active rounded-3 fw-bold" onclick="switchAuthTab('login')">تسجيل الدخول</button>
+          <button id="tabRegisterBtn" type="button" class="nav-link rounded-3 fw-bold" onclick="switchAuthTab('register')">حساب جديد</button>
+        </div>
+
+        <!-- نموذج تسجيل الدخول -->
+        <form id="loginForm" class="vstack gap-3" novalidate>
+          <div id="loginSummary" class="validation-summary d-none small"></div>
+          <div id="lockoutBanner" class="alert alert-warning d-none rounded-3 small mb-0"></div>
+
+          <div>
+            <label class="form-label fw-bold small">البريد الإلكتروني أو رقم الهاتف</label>
+            <input id="loginEmail" name="البريد أو الهاتف" data-rule="emailOrPhone" type="text" class="form-control rounded-3" placeholder="example@domain.com أو 010xxxxxxxx" required />
+            <div id="loginEmailError" class="field-error-msg d-none"></div>
+          </div>
+
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label fw-bold small m-0">كلمة المرور</label>
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-bold text-accent" onclick="openForgotPasswordFlow()">
+                هل نسيت كلمة المرور؟
+              </button>
+            </div>
+            <input id="loginPassword" name="كلمة المرور" data-rule="loginPassword" type="password" class="form-control rounded-3" placeholder="أدخل كلمة المرور (8 أحرف على الأقل)" required />
+            <div id="loginCapsHint" class="caps-hint d-none"><i class="bi bi-capslock-fill"></i> تنبيه: زر Caps Lock مفعّل</div>
+            <div id="loginPassError" class="field-error-msg d-none"></div>
+          </div>
+
+          <button type="submit" class="btn btn-accent w-100 py-2 rounded-3 fw-bold">دخول إلى صيدلية صقر</button>
+          <button type="button" class="btn btn-outline-secondary w-100 py-2 rounded-3 fw-bold" onclick="createQuickAccount()">
+            <i class="bi bi-lightning-charge-fill text-accent me-1"></i> إنشاء حساب سريع
+          </button>
+        </form>
+
+        <!-- نموذج إنشاء حساب جديد -->
+        <form id="registerForm" class="vstack gap-3 d-none" novalidate>
+          <div id="registerSummary" class="validation-summary d-none small"></div>
+          <div>
+            <label class="form-label fw-bold small">الاسم الكامل</label>
+            <input id="regName" name="الاسم الكامل" data-rule="minName" type="text" class="form-control rounded-3" placeholder="مثال: أحمد محمود صقر" required />
+            <div id="regNameError" class="field-error-msg d-none"></div>
+          </div>
+          <div>
+            <label class="form-label fw-bold small">البريد الإلكتروني</label>
+            <input id="regEmail" name="البريد الإلكتروني" data-rule="email" type="email" class="form-control rounded-3" placeholder="name@example.com" required />
+            <div id="regEmailError" class="field-error-msg d-none"></div>
+          </div>
+          <div>
+            <label class="form-label fw-bold small">رقم الهاتف المصري</label>
+            <input id="regPhone" name="رقم الهاتف" data-rule="egPhone" type="tel" class="form-control rounded-3" placeholder="01012345678" required />
+            <div id="regPhoneError" class="field-error-msg d-none"></div>
+          </div>
+          <div>
+            <label class="form-label fw-bold small">كلمة المرور</label>
+            <input id="regPassword" name="كلمة المرور" data-rule="strongPassword" type="password" class="form-control rounded-3" placeholder="8 أحرف+، حرف كبير، حرف صغير، ورقم" required />
+            <div id="regPasswordStrengthBox" class="pw-strength-box" aria-live="polite">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small text-muted-theme fw-bold">قوة كلمة المرور</span>
+                <span id="regPasswordStrengthLabel" class="small fw-black text-danger">لم تُدخل بعد</span>
+              </div>
+              <div class="pw-meter-track"><div id="regPasswordStrengthBar" class="pw-meter-bar"></div></div>
+              <div class="d-flex flex-wrap gap-1 mt-2">
+                <span id="pwRuleLen" class="pw-rule-chip">8 أحرف+</span>
+                <span id="pwRuleUpper" class="pw-rule-chip">حرف كبير</span>
+                <span id="pwRuleLower" class="pw-rule-chip">حرف صغير</span>
+                <span id="pwRuleNum" class="pw-rule-chip">رقم</span>
+                <span id="pwRuleSym" class="pw-rule-chip">رمز خاص</span>
+              </div>
+            </div>
+            <div id="regPassError" class="field-error-msg d-none"></div>
+          </div>
+          <div>
+            <label class="form-label fw-bold small">تأكيد كلمة المرور</label>
+            <input id="regConfirmPassword" name="تأكيد كلمة المرور" data-rule="confirmPassword" data-match="regPassword" type="password" class="form-control rounded-3" placeholder="أعد كتابة كلمة المرور" required />
+            <div id="regConfirmError" class="field-error-msg d-none"></div>
+          </div>
+          <button type="submit" class="btn btn-accent w-100 py-2 rounded-3 fw-bold">إنشاء الحساب والدخول</button>
+        </form>
+
+        <!-- لوحة استعادة كلمة المرور OTP -->
+        <div id="forgotPasswordPanel" class="d-none sq-fade-up">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div>
+              <div class="fw-black fs-6"><i class="bi bi-shield-lock-fill text-accent me-1"></i> استعادة كلمة المرور (OTP)</div>
+              <small class="text-muted-theme">تحقق من حسابك ثم عيّن كلمة مرور جديدة</small>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="closeForgotPasswordFlow()">العودة لتسجيل الدخول</button>
+          </div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 rounded-3 border mb-3 small" style="background:var(--surface-2);border-color:var(--border-color) !important;">
+            <div class="d-flex align-items-center gap-2">
+              <span id="otpApiDot" class="otp-status-dot"></span>
+              <span class="fw-bold" dir="ltr">http://localhost:3001</span>
+              <span id="otpApiLabel" class="text-muted-theme">جاري الفحص...</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2" onclick="checkOtpApiHealth(true)">تحديث</button>
+          </div>
+          <div id="otpApiHint" class="alert alert-warning d-none rounded-3 small py-2 mb-3">
+            تعذر الوصول إلى <code>http://localhost:3001</code>. تأكد من تشغيل سيرفر الباك-إند وتفعيل <strong>CORS</strong> وأنك تفتح الصفحة عبر <code>http://localhost</code> وليس <code>file://</code>.
+          </div>
+          <div class="sq-stepper mb-3"><div id="otpStepperBar" class="sq-stepper-bar" style="width: 50%;"></div></div>
+          <div id="forgotSummary" class="validation-summary d-none mb-3 small"></div>
+          <div id="otpStep1" class="vstack gap-3">
+            <div>
+              <label class="form-label fw-bold small">البريد الإلكتروني أو رقم الهاتف المسجل</label>
+              <input id="otpIdentifier" name="البريد أو الهاتف المسجل" data-rule="emailOrPhone" type="text" class="form-control rounded-3" placeholder="name@example.com أو 010xxxxxxxx" required />
+              <div id="otpIdentifierError" class="field-error-msg d-none"></div>
+            </div>
+            <button id="sendOtpBtn" type="button" class="btn btn-accent w-100 py-2 rounded-3 fw-bold" onclick="sendResetOtp(false)">إرسال رمز التحقق (OTP)</button>
+          </div>
+          <div id="otpStep2" class="vstack gap-3 d-none">
+            <div class="p-3 rounded-3 border" style="background:var(--surface-2);border-color:var(--border-color) !important;">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                <span class="small fw-bold"><i class="bi bi-key-fill text-accent me-1"></i> حالة الرمز المرسل (صالح لـ 3 دقائق)</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2" onclick="copyResetOtp()">نسخ الرمز</button>
+              </div>
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span id="otpDeliveryCode" class="fw-black fs-5 text-accent" style="letter-spacing:0.16rem;">تم الإرسال</span>
+                <small id="otpCountdownText" class="text-muted-theme fw-bold">03:00</small>
+              </div>
+            </div>
+            <div>
+              <label class="form-label fw-bold small">رمز التحقق (6 أرقام)</label>
+              <input id="otpCodeInput" name="رمز التحقق OTP" data-rule="otpCode" type="text" inputmode="numeric" maxlength="6" class="form-control rounded-3" placeholder="مثال: 482910" required />
+              <div id="otpCodeError" class="field-error-msg d-none"></div>
+            </div>
+            <div>
+              <label class="form-label fw-bold small">كلمة المرور الجديدة</label>
+              <input id="otpNewPassword" name="كلمة المرور الجديدة" data-rule="strongPassword" type="password" class="form-control rounded-3" placeholder="8 أحرف+، حرف كبير، حرف صغير، ورقم" required />
+              <div id="otpNewPassError" class="field-error-msg d-none"></div>
+            </div>
+            <div>
+              <label class="form-label fw-bold small">تأكيد كلمة المرور الجديدة</label>
+              <input id="otpConfirmPassword" name="تأكيد كلمة المرور الجديدة" data-rule="confirmPassword" data-match="otpNewPassword" type="password" class="form-control rounded-3" placeholder="أعد كتابة كلمة المرور الجديدة" required />
+              <div id="otpConfirmPassError" class="field-error-msg d-none"></div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="resendOtpBtn" type="button" class="btn btn-outline-secondary rounded-pill px-3" onclick="sendResetOtp(true)" disabled>إعادة إرسال (<span id="resendSec">60</span>ث)</button>
+              <button id="verifyOtpBtn" type="button" class="btn btn-accent rounded-pill flex-fill fw-bold" onclick="verifyOtpAndResetPassword()">تأكيد الرمز وتغيير كلمة المرور</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- التطبيق الرئيسي -->
+  <div id="appShell" class="d-none">
+    <nav class="sq-navbar py-2 px-3 no-print">
+      <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="d-inline-flex align-items-center justify-content-center rounded-3" style="width:42px;height:42px;background:var(--accent-soft);color:var(--accent);font-size:1.35rem;">
+            <i class="bi bi-capsule-pill"></i>
+          </span>
+          <div>
+            <div class="fw-black fs-6 lh-1">صيدلية صقر</div>
+            <small id="sessionUserLabel" class="text-muted-theme"></small>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button id="themeToggle3DNav" type="button" class="theme-3d-toggle" onclick="toggleDayNight3D()" title="تبديل صباحي / ليلي">
+            <span class="theme-3d-orb">
+              <svg class="theme-3d-crescent-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#fef08a" d="M16.5 3.4A8.8 8.8 0 1 0 20.6 17.5 7.4 7.8 0 1 1 16.5 3.4Z" />
+              </svg>
+            </span>
+            <span class="fw-black">صيدلية صقر</span>
+            <span id="themeToggle3DNavLabel" class="small text-muted-theme">صباحي</span>
+          </button>
+
+          <div class="d-none d-md-flex align-items-center gap-1">
+            <button type="button" class="swatch-btn" data-accent-val="emerald" style="background:#0f9d76;" onclick="setAccentColor('emerald')"></button>
+            <button type="button" class="swatch-btn" data-accent-val="sapphire" style="background:#2563eb;" onclick="setAccentColor('sapphire')"></button>
+            <button type="button" class="swatch-btn" data-accent-val="amber" style="background:#d97706;" onclick="setAccentColor('amber')"></button>
+            <button type="button" class="swatch-btn" data-accent-val="crimson" style="background:#e11d48;" onclick="setAccentColor('crimson')"></button>
+            <button type="button" class="swatch-btn" data-accent-val="violet" style="background:#7c3aed;" onclick="setAccentColor('violet')"></button>
+          </div>
+
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="openOrdersModal()">
+            <i class="bi bi-receipt-cutoff me-1"></i> الطلبات (<span id="ordersCountBadge">0</span>)
+          </button>
+
+          <button type="button" class="btn btn-accent btn-sm rounded-pill px-3 position-relative" onclick="toggleCartDrawer(true)">
+            <i class="bi bi-bag-check-fill me-1"></i> السلة
+            <span id="cartCountBadge" class="badge bg-light text-dark rounded-pill ms-1 sq-pop-in">0</span>
+          </button>
+
+          <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" onclick="logoutUser()">خروج</button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container-fluid px-3 px-md-4 py-4">
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-lg-8">
+          <div class="sq-card p-3 p-md-4 h-100 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <span class="badge rounded-pill mb-2" style="background:var(--accent-soft);color:var(--accent);">كتالوج صقر المعتمد • 1,260 صنفاً</span>
+              <h2 class="fw-black fs-4 m-0">اطلب أدويتك ومستلزماتك بضغطة واحدة</h2>
+              <p class="text-muted-theme small mb-0 mt-1">تغطية كاملة لـ 27 محافظة مصرية مع إيصال فوري وحفظ إلكتروني.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="addBundle('fever')">باقة خافض الحرارة</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="addBundle('immunity')">باقة المناعة والفيتامينات</button>
+              <button type="button" class="btn btn-sm btn-accent rounded-pill px-3" onclick="reorderLastOrder()">إعادة آخر طلب</button>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-lg-4">
+          <div class="sq-card p-3 p-md-4 h-100 d-flex flex-column justify-content-center">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold small text-muted-theme">رقم التحويل النشط (فودافون كاش)</span>
+              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2" onclick="copyActiveVf()">نسخ</button>
+            </div>
+            <div id="headerVfNumber" class="fw-black fs-4 text-accent" dir="ltr">01067768235</div>
+            <small class="text-muted-theme">رقم التحويل الرسمي لصيدلية صقر</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="sq-card p-3 mb-3">
+        <div class="row g-2 align-items-center">
+          <div class="col-12 col-md-5">
+            <div class="input-group">
+              <span class="input-group-text bg-transparent border-end-0" style="border-color:var(--border-color);color:var(--text-muted);"><i class="bi bi-search"></i></span>
+              <input id="searchInput" type="search" class="form-control border-start-0 rounded-end-3" placeholder="ابحث باسم الدواء أو الكود (مثال: بنادول، أوجمنتين)..." oninput="renderCatalog()" />
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <select id="rxFilter" class="form-select rounded-3" onchange="renderCatalog()">
+              <option value="all">كل الأصناف (OTC و Rx)</option>
+              <option value="OTC">بدون وصفة طبية (OTC)</option>
+              <option value="Rx">يستلزم وصفة طبية (Rx)</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <select id="sortSelect" class="form-select rounded-3" onchange="renderCatalog()">
+              <option value="default">الترتيب الافتراضي</option>
+              <option value="price-asc">السعر: الأقل للأعلى</option>
+              <option value="price-desc">السعر: الأعلى للأقل</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-2 d-grid">
+            <button id="favOnlyBtn" type="button" class="btn btn-outline-secondary rounded-3 fw-bold" onclick="toggleFavOnly()">
+              <i class="bi bi-heart me-1"></i> المفضلة (<span id="favCountBadge">0</span>)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="categoryBar" class="d-flex gap-2 overflow-auto pb-2 mb-4 no-print"></div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div id="catalogStats" class="small fw-bold text-muted-theme"></div>
+        <div class="d-flex gap-2">
+          <button id="prevPageBtn" type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="changePage(-1)">السابق</button>
+          <span id="pageIndicator" class="small fw-bold align-self-center px-2">1 / 1</span>
+          <button id="nextPageBtn" type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="changePage(1)">التالي</button>
+        </div>
+      </div>
+
+      <div id="catalogGrid" class="row g-3"></div>
+    </main>
+  </div>
+
+  <!-- درج السلة الجانبي -->
+  <aside id="cartDrawer" class="sq-drawer no-print" aria-label="سلة المشتريات">
+    <div class="p-3 border-bottom d-flex justify-content-between align-items-center" style="border-color:var(--border-color) !important;">
+      <h5 class="fw-black m-0"><i class="bi bi-bag-check-fill text-accent me-1"></i> سلة المشتريات</h5>
+      <button type="button" class="btn-close" onclick="toggleCartDrawer(false)"></button>
+    </div>
+    <div id="cartItemsContainer" class="p-3 flex-grow-1 overflow-auto vstack gap-2"></div>
+    <div class="p-3 border-top" style="border-color:var(--border-color) !important;background:var(--surface-2);">
+      <div class="d-flex justify-content-between mb-1 small">
+        <span class="text-muted-theme">مصاريف التوصيل</span>
+        <span class="fw-bold">35 ج.م</span>
+      </div>
+      <div class="d-flex justify-content-between mb-3 fs-6 fw-black">
+        <span>الإجمالي النهائي</span>
+        <span id="cartTotalText" class="text-accent">0 ج.م</span>
+      </div>
+      <button id="checkoutBtn" type="button" class="btn btn-accent w-100 py-2 rounded-3 fw-bold" onclick="openCheckoutModal()">إتمام الدفع</button>
+    </div>
+  </aside>
+
+  <!-- نافذة إتمام الدفع (فودافون كاش) -->
+  <div id="checkoutModal" class="sq-modal-backdrop no-print" role="dialog" aria-modal="true">
+    <div class="sq-modal-dialog p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-black m-0">إتمام الطلب والدفع</h5>
+          <small id="checkoutStepLabel" class="text-muted-theme">الخطوة 1 من 2: بيانات التوصيل</small>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="closeModal('checkoutModal')">إغلاق</button>
+      </div>
+      <div class="sq-stepper mb-4"><div id="checkoutProgressBar" class="sq-stepper-bar" style="width: 50%;"></div></div>
+      <div id="checkoutSummary" class="validation-summary d-none mb-3 small"></div>
+
+      <div id="checkoutStep1" class="vstack gap-3">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-bold small">المحافظة (27 محافظة)</label>
+            <select id="addrGov" name="المحافظة" data-rule="required" class="form-select rounded-3" required></select>
+            <div id="addrGovError" class="field-error-msg d-none"></div>
+          </div>
+          <div class="col-12 col-md-6">
+            <label class="form-label fw-bold small">المدينة / المركز / الحي</label>
+            <input id="addrCity" name="المدينة" data-rule="required" type="text" class="form-control rounded-3" placeholder="مثال: مدينة نصر أو المعادي" required />
+            <div id="addrCityError" class="field-error-msg d-none"></div>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-bold small">الشارع</label>
+            <input id="addrStreet" name="الشارع" data-rule="required" type="text" class="form-control rounded-3" placeholder="مثال: شارع مصطفى النحاس" required />
+            <div id="addrStreetError" class="field-error-msg d-none"></div>
+          </div>
+          <div class="col-6 col-md-4">
+            <label class="form-label fw-bold small">رقم العمارة</label>
+            <input id="addrBuilding" name="رقم العمارة" data-rule="required" type="text" class="form-control rounded-3" placeholder="مثال: 14" required />
+            <div id="addrBuildingError" class="field-error-msg d-none"></div>
+          </div>
+          <div class="col-6 col-md-4">
+            <label class="form-label fw-bold small">الدور</label>
+            <input id="addrFloor" name="الدور" data-rule="required" type="text" class="form-control rounded-3" placeholder="مثال: 5" required />
+            <div id="addrFloorError" class="field-error-msg d-none"></div>
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label fw-bold small">رقم الشقة أو المكتب</label>
+            <input id="addrUnit" name="رقم الشقة أو المكتب" data-rule="required" type="text" class="form-control rounded-3" placeholder="مثال: 12" required />
+            <div id="addrUnitError" class="field-error-msg d-none"></div>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-bold small d-block mb-2">نوع الوحدة</label>
+            <div class="d-flex gap-2">
+              <label id="unitChoiceApartment" class="unit-choice-card active d-flex align-items-center gap-2 m-0" onclick="selectUnitType('شقة')">
+                <input type="radio" name="unitTypeRadio" value="شقة" checked class="form-check-input m-0" />
+                <i class="bi bi-house-door-fill text-accent"></i>
+                <span class="fw-bold">شقة</span>
+              </label>
+              <label id="unitChoiceOffice" class="unit-choice-card d-flex align-items-center gap-2 m-0" onclick="selectUnitType('مكتب')">
+                <input type="radio" name="unitTypeRadio" value="مكتب" class="form-check-input m-0" />
+                <i class="bi bi-building-fill text-accent"></i>
+                <span class="fw-bold">مكتب</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-end mt-2">
+          <button type="button" class="btn btn-accent px-4 py-2 rounded-3 fw-bold" onclick="goToCheckoutStep2()">التالي: فودافون كاش <i class="bi bi-arrow-left ms-1"></i></button>
+        </div>
+      </div>
+
+      <div id="checkoutStep2" class="vstack gap-3 d-none">
+        <div class="p-3 rounded-4 border" style="background:var(--surface-2);border-color:var(--border-color) !important;">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              <div class="small text-muted-theme">حوّل المبلغ الإجمالي (<span id="vfAmountText" class="fw-black text-accent">0 ج.م</span>) إلى الرقم:</div>
+              <div id="vfTargetNumber" class="fw-black fs-4 text-accent" dir="ltr">01067768235</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="copyActiveVf()"><i class="bi bi-clipboard me-1"></i> نسخ الرقم</button>
+          </div>
+        </div>
+        <div>
+          <label class="form-label fw-bold small">رقم المحفظة المحوِّل منها (فودافون كاش)</label>
+          <input id="vfSenderPhone" name="رقم المحفظة المحوِّل منها" data-rule="egPhone" type="tel" class="form-control rounded-3" placeholder="010xxxxxxxx" required />
+          <div id="vfSenderError" class="field-error-msg d-none"></div>
+        </div>
+        <div class="form-check">
+          <input id="vfConfirmCheck" name="تأكيد إتمام التحويل" data-rule="checked" type="checkbox" class="form-check-input" required />
+          <label for="vfConfirmCheck" class="form-check-label small fw-bold">أؤكد أنني قمت بتحويل المبلغ بالكامل عبر فودافون كاش</label>
+          <div id="vfConfirmError" class="field-error-msg d-none"></div>
+        </div>
+        <div class="d-flex justify-content-between gap-2 mt-2">
+          <button type="button" class="btn btn-outline-secondary px-4 py-2 rounded-3 fw-bold" onclick="backToCheckoutStep1()">السابق</button>
+          <button type="button" class="btn btn-accent px-4 py-2 rounded-3 fw-bold" onclick="confirmVodafoneOrder()">تأكيد الطلب وإصدار الإيصال</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الإيصال -->
+  <div id="receiptModal" class="sq-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="sq-modal-dialog p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+        <h5 class="fw-black m-0"><i class="bi bi-patch-check-fill text-accent me-1"></i> إيصال الطلب الفوري</h5>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="closeModal('receiptModal')">إغلاق</button>
+      </div>
+      <div id="receiptContent" class="p-3 rounded-4 border" style="background:var(--surface-2);border-color:var(--border-color) !important;"></div>
+      <div class="alert alert-info mt-3 mb-3 rounded-3 fw-bold text-center no-print">اعمل Save هتحتاجه بعدين</div>
+      <div class="d-flex flex-wrap gap-2 justify-content-end no-print">
+        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" onclick="downloadReceiptJson()">حفظ JSON</button>
+        <button type="button" class="btn btn-accent rounded-pill px-4" onclick="downloadReceiptHtml()">Save</button>
+        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" onclick="window.print()">طباعة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الطلبات -->
+  <div id="ordersModal" class="sq-modal-backdrop no-print" role="dialog" aria-modal="true">
+    <div class="sq-modal-dialog p-4" style="max-width: 860px;">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h5 class="fw-black m-0"><i class="bi bi-box-seam-fill text-accent me-1"></i> سجل وإدارة الطلبات</h5>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="exportOrdersJson()">تصدير JSON</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="closeModal('ordersModal')">إغلاق</button>
+        </div>
+      </div>
+      <div id="ordersListContainer" class="vstack gap-2"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const OTP_API = "http://localhost:3001";
+    const MAX_LOGIN_ATTEMPTS = 5;
+
+    const KEYS = {
+      USERS: 'saqr_users_v3',
+      SESSION: 'saqr_session_v3',
+      ATTEMPTS: 'saqr_attempts_v3',
+      LOCKOUT: 'saqr_lockout_v3',
+      THEME: 'saqr_theme_v3',
+      ACCENT: 'saqr_accent_v3',
+      CART: 'saqr_cart_v3',
+      FAVS: 'saqr_favs_v3',
+      ORDERS: 'saqr_orders_v3',
+      VF_ACTIVE: 'saqr_vf_active_v3',
+      OTP_RESET: 'saqr_otp_reset_v3'
+    };
+
+    const GOVERNORATES = [
+      'القاهرة', 'الجيزة', 'الإسكندرية', 'الدقهلية', 'البحر الأحمر', 'البحيرة', 'الفيوم',
+      'الغربية', 'الإسماعيلية', 'المنوفية', 'المنيا', 'القليوبية', 'الوادي الجديد', 'السويس',
+      'أسوان', 'أسيوط', 'بني سويف', 'بورسعيد', 'دمياط', 'الشرقية', 'جنوب سيناء', 'كفر الشيخ',
+      'مطروح', 'الأقصر', 'قنا', 'شمال سيناء', 'سوهاج'
+    ];
+
+    const CATEGORIES = [
+      { id: 'all', name: 'الكل', items: ['بنادول إكسترا', 'فيفادول بلس', 'أوجمنتين 1جم', 'كونكور 5مجم', 'أوميبرازول 20مجم'] },
+      { id: 'analgesics', name: 'مسكنات وخافض حرارة', items: ['بنادول أدفانس', 'كتافلام 50مجم', 'بروفين 400مجم', 'أدول شراب', 'بارامول'] },
+      { id: 'antibiotics', name: 'مضادات حيوية', items: ['أوجمنتين 1جم', 'زيثروماكس 500مجم', 'كلافيموكس 625مجم', 'سيبروسين 500مجم', 'هاي بيوتك'] },
+      { id: 'vitamins', name: 'فيتامينات ومناعة', items: ['فيتامين سي 1000', 'زنكترون', 'أوميجا 3 بلس', 'فيتامين د3 5000', 'سنتروم'] },
+      { id: 'digestive', name: 'الجهاز الهضمي', items: ['كونترولوك 40مجم', 'أنتودين', 'موتيليوم', 'فوار فروت', 'سبازموفري'] },
+      { id: 'cardio', name: 'القلب والضغط', items: ['كونكور 5مجم', 'أميرول 2مجم', 'أتورفا 20مجم', 'أسبرين بروتكت', 'تارج 80مجم'] },
+      { id: 'respiratory', name: 'الجهاز التنفسي', items: ['أفيلر شراب', 'ميوكوسول', 'فنتولين بخاخ', 'سينجولير 10مجم', 'برونكوفنت'] },
+      { id: 'derma', name: 'العناية بالجلد', items: ['فيوسيدين كريم', 'بانثينول', 'كيناكومب', 'أكني فري', 'سيتافيل غسول'] },
+      { id: 'pediatrics', name: 'الأطفال والرضع', items: ['دالاسين شراب', 'سيتال نقط', 'بيبي جوي', 'إنفاكول', 'سودو كريم'] },
+      { id: 'diabetes', name: 'السكري والغدد', items: ['جلوكوفاج 1000', 'أماريل 3مجم', 'إيوثيروكس 50', 'جانوميت', 'ترايدينس'] },
+      { id: 'ophthalmology', name: 'العيون', items: ['توبرادكس قطرة', 'سيستان مرطبة', 'ريفريش تيرز', 'أوبتيكس', 'إيزوبتو'] },
+      { id: 'dental', name: 'الفم والأسنان', items: ['ليسترين غسول', 'أورال بي', 'سنسوداين', 'دكتارين جل', 'بيتادين مضمضة'] },
+      { id: 'firstaid', name: 'الإسعافات الأولية', items: ['بيتادين مطهر', 'شاش معقم', 'بلاستر طبي', 'كمادات جل', 'ميزان حرارة'] },
+      { id: 'ortho', name: 'العظام والمفاصل', items: ['أركوكسيا 90مجم', 'موفاليك 15مجم', 'دوروفين', 'ريباريل جل', 'كولاجين بلس'] }
+    ];
+
+    let state = {
+      page: 1,
+      pageSize: 24,
+      category: 'all',
+      favOnly: false,
+      unitType: 'شقة',
+      pendingAddress: null,
+      lastReceipt: null,
+      lockoutTimer: null,
+      otpTimer: null,
+      pointerTargetX: 0,
+      pointerTargetY: 0,
+      pointerCurrentX: 0,
+      pointerCurrentY: 0
+    };
+
+    let catalogCache = null;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function readStore(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function writeStore(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {}
+    }
+
+    function notify(message, type = 'info') {
+      const wrap = document.getElementById('toastWrap');
+      if (!wrap) return;
+      const el = document.createElement('div');
+      el.className = `sq-toast ${type === 'error' ? 'error' : ''}`;
+      el.textContent = message;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('leaving');
+        setTimeout(() => el.remove(), 280);
+      }, 3200);
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      ta.remove();
+    }
+
+    function digestPassword(pwd, salt) {
+      const str = `${salt}:${pwd}:saqr`;
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= (c + i);
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+    }
+
+    function initSky3D() {
+      const birdsLayer = document.getElementById('birdsLayer3D');
+      const starsLayer = document.getElementById('starsLayer3D');
+      const medsLayer = document.getElementById('medsLayer3D');
+
+      if (birdsLayer && !birdsLayer.childElementCount) {
+        const birds = [
+          { top: '16%', dur: '19s', delay: '-2s', flap: '0.46s', sc: 1.05 },
+          { top: '25%', dur: '23s', delay: '-9s', flap: '0.52s', sc: 0.88 },
+          { top: '33%', dur: '21s', delay: '-5s', flap: '0.49s', sc: 0.94 },
+          { top: '43%', dur: '26s', delay: '-14s', flap: '0.56s', sc: 0.78 }
+        ];
+        birdsLayer.innerHTML = birds.map(b => `
+          <div class="bird-3d" style="top:${b.top};--dur:${b.dur};--delay:${b.delay};--flap:${b.flap};--sc:${b.sc};">
+            <div class="bird-rig">
+              <div class="bird-tail"></div>
+              <div class="bird-wing back"></div>
+              <div class="bird-body"></div>
+              <div class="bird-wing front"></div>
+              <div class="bird-head"></div>
+              <div class="bird-beak"></div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (starsLayer && !starsLayer.childElementCount) {
+        let stars = '';
+        for (let i = 0; i < 64; i++) {
+          const x = (i * 37) % 100;
+          const y = (i * 53) % 82;
+          const size = (i % 3) + 1.5;
+          const tw = (2.4 + (i % 5) * 0.7).toFixed(1);
+          const delay = -((i % 7) * 0.6).toFixed(1);
+          stars += `<span class="star-3d" style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;--tw:${tw}s;--delay:${delay}s;"></span>`;
+        }
+        starsLayer.innerHTML = stars;
+      }
+
+      if (medsLayer && !medsLayer.childElementCount) {
+        medsLayer.innerHTML = `
+          <div class="med-3d" style="top:22%;left:13%;--dur:15s;--delay:0s;--z:30px;--rot:-18deg;--dx:20px;--dy:-24px;"><div class="capsule-3d"></div></div>
+          <div class="med-3d" style="top:64%;left:9%;--dur:18s;--delay:-4s;--z:16px;--rot:12deg;--dx:-16px;--dy:-28px;">
+            <div class="blister-3d"><span class="blister-bubble"></span><span class="blister-bubble"></span><span class="blister-bubble"></span><span class="blister-bubble"></span><span class="blister-bubble"></span><span class="blister-bubble"></span></div>
+          </div>
+          <div class="med-3d" style="top:40%;right:14%;--dur:16s;--delay:-7s;--z:42px;--rot:-10deg;--dx:18px;--dy:22px;">
+            <div class="dropper-3d"><div class="dropper-bulb"></div><div class="dropper-bottle"></div></div>
+          </div>
+          <div class="med-3d" style="bottom:16%;right:23%;--dur:13s;--delay:-2s;--z:26px;--rot:0deg;--dx:-22px;--dy:-20px;"><div class="tablet-3d"></div></div>
+          <div class="med-3d" style="top:75%;left:46%;--dur:17s;--delay:-9s;--z:20px;--rot:22deg;--dx:16px;--dy:-26px;"><div class="capsule-3d" style="filter:hue-rotate(190deg);"></div></div>
+        `;
+      }
+
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+      window.addEventListener('pointermove', e => {
+        state.pointerTargetX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+        state.pointerTargetY = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+      }, { passive: true });
+
+      const scene = document.getElementById('skyScene3D');
+      const moonWrap = document.getElementById('moonWrap3D');
+      const moonHalo = document.getElementById('moonHalo3D');
+
+      const tick = () => {
+        state.pointerCurrentX += (state.pointerTargetX - state.pointerCurrentX) * 0.065;
+        state.pointerCurrentY += (state.pointerTargetY - state.pointerCurrentY) * 0.065;
+
+        if (scene) {
+          scene.style.transform = `translate3d(${(-state.pointerCurrentX * 16).toFixed(2)}px, ${(-state.pointerCurrentY * 12).toFixed(2)}px, 0) rotateX(${(-state.pointerCurrentY * 4.2).toFixed(2)}deg) rotateY(${(state.pointerCurrentX * 5.2).toFixed(2)}deg)`;
+        }
+        if (moonWrap) {
+          moonWrap.style.transform = `translate3d(${(state.pointerCurrentX * 14).toFixed(2)}px, ${(state.pointerCurrentY * 11).toFixed(2)}px, 28px) rotateX(${(-state.pointerCurrentY * 15).toFixed(2)}deg) rotateY(${(state.pointerCurrentX * 17).toFixed(2)}deg)`;
+        }
+        if (moonHalo) {
+          moonHalo.style.transform = `translate3d(${(-state.pointerCurrentX * 10).toFixed(2)}px, ${(-state.pointerCurrentY * 8).toFixed(2)}px, -12px)`;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+
+    function updateThemeToggleLabels(mode, resolved) {
+      const textShort = resolved === 'night' ? 'ليلي' : 'صباحي';
+      const l1 = document.getElementById('themeToggle3DLabel');
+      const l2 = document.getElementById('themeToggle3DNavLabel');
+      if (l1) l1.textContent = textShort;
+      if (l2) l2.textContent = textShort;
+    }
+
+    function setThemeMode(mode) {
+      writeStore(KEYS.THEME, mode);
+      let resolved = mode;
+      if (mode === 'auto') {
+        const hr = new Date().getHours();
+        resolved = (hr >= 19 || hr < 6) ? 'night' : 'day';
+      }
+      document.documentElement.setAttribute('data-theme', resolved);
+      updateThemeToggleLabels(mode, resolved);
+    }
+
+    function toggleDayNight3D() {
+      const current = document.documentElement.getAttribute('data-theme') || 'day';
+      setThemeMode(current === 'day' ? 'night' : 'day');
+    }
+
+    function setAccentColor(accent) {
+      writeStore(KEYS.ACCENT, accent);
+      document.documentElement.setAttribute('data-accent', accent);
+      document.querySelectorAll('.swatch-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.accentVal === accent);
+      });
+    }
+
+    function evaluatePasswordStrength(pwd) {
+      const checks = {
+        len: pwd.length >= 8,
+        upper: /[A-Z]/.test(pwd),
+        lower: /[a-z]/.test(pwd),
+        num: /\d/.test(pwd),
+        sym: /[^A-Za-z0-9]/.test(pwd)
+      };
+      if (!pwd.length) return { score: 0, width: 0, label: 'لم تُدخل بعد', color: 'var(--danger)', checks };
+      let score = (checks.len ? 1 : 0) + (checks.upper ? 1 : 0) + (checks.lower ? 1 : 0) + (checks.num ? 1 : 0) + (checks.sym && pwd.length >= 8 ? 1 : 0);
+      if (score <= 1) return { score, width: 20, label: 'ضعيفة جداً', color: '#dc3545', checks };
+      if (score === 2) return { score, width: 42, label: 'ضعيفة', color: '#ea580c', checks };
+      if (score === 3) return { score, width: 65, label: 'متوسطة', color: '#d97706', checks };
+      if (score === 4) return { score, width: 85, label: 'قوية', color: '#0f9d76', checks };
+      return { score, width: 100, label: 'قوية جداً', color: '#15803d', checks };
+    }
+
+    function updateRegPasswordStrength() {
+      const input = document.getElementById('regPassword');
+      const bar = document.getElementById('regPasswordStrengthBar');
+      const label = document.getElementById('regPasswordStrengthLabel');
+      if (!input || !bar || !label) return;
+      const res = evaluatePasswordStrength(input.value || '');
+      bar.style.width = `${res.width}%`;
+      bar.style.backgroundColor = res.color;
+      label.textContent = res.label;
+      label.style.color = res.color;
+      ['pwRuleLen', 'pwRuleUpper', 'pwRuleLower', 'pwRuleNum', 'pwRuleSym'].forEach((id, idx) => {
+        const el = document.getElementById(id);
+        const key = ['len', 'upper', 'lower', 'num', 'sym'][idx];
+        if (el) el.classList.toggle('met', Boolean(res.checks[key]));
+      });
+    }
+
+    // رقم فودافون كاش الثابت الخاص بصيدلية صقر
+    const SAQR_VODAFONE_NUMBER = '01067768235';
+
+    function getActiveVodafoneNumber() {
+      updateVfDisplays(SAQR_VODAFONE_NUMBER);
+      return SAQR_VODAFONE_NUMBER;
+    }
+
+    function updateVfDisplays(num) {
+      const h = document.getElementById('headerVfNumber');
+      const t = document.getElementById('vfTargetNumber');
+      if (h) h.textContent = num;
+      if (t) t.textContent = num;
+    }
+
+    function copyActiveVf() {
+      const num = getActiveVodafoneNumber(false);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(num).then(() => notify('تم نسخ رقم فودافون كاش')).catch(() => { fallbackCopy(num); notify('تم نسخ رقم فودافون كاش'); });
+      } else {
+        fallbackCopy(num);
+        notify('تم نسخ رقم فودافون كاش');
+      }
+    }
+
+    function getFieldErrorEl(el) {
+      const map = {
+        loginEmail: 'loginEmailError', loginPassword: 'loginPassError', regName: 'regNameError', regEmail: 'regEmailError',
+        regPhone: 'regPhoneError', regPassword: 'regPassError', regConfirmPassword: 'regConfirmError', otpIdentifier: 'otpIdentifierError',
+        otpCodeInput: 'otpCodeError', otpNewPassword: 'otpNewPassError', otpConfirmPassword: 'otpConfirmPassError', addrGov: 'addrGovError',
+        addrCity: 'addrCityError', addrStreet: 'addrStreetError', addrBuilding: 'addrBuildingError', addrFloor: 'addrFloorError',
+        addrUnit: 'addrUnitError', vfSenderPhone: 'vfSenderError', vfConfirmCheck: 'vfConfirmError'
+      };
+      return map[el.id] ? document.getElementById(map[el.id]) : null;
+    }
+
+    function clearFieldError(el) {
+      el.classList.remove('is-invalid', 'sq-shake');
+      const err = getFieldErrorEl(el);
+      if (err) { err.classList.add('d-none'); err.innerHTML = ''; }
+    }
+
+    function setFieldErrors(el, messages) {
+      const errEl = getFieldErrorEl(el);
+      el.classList.add('is-invalid');
+      el.classList.remove('sq-shake');
+      void el.offsetWidth;
+      el.classList.add('sq-shake');
+      if (errEl) {
+        errEl.innerHTML = messages.map(m => `<div class="field-error-line"><i class="bi bi-exclamation-circle-fill mt-1"></i><span>${escapeHtml(m)}</span></div>`).join('');
+        errEl.classList.remove('d-none');
+      }
+    }
+
+    function validateField(el, showError) {
+      const rule = el.dataset.rule;
+      const label = el.name || 'الحقل';
+      const rawVal = el.type === 'checkbox' ? el.checked : (el.value || '');
+      const val = typeof rawVal === 'string' ? rawVal.trim() : rawVal;
+      const msgs = [];
+
+      if (rule === 'required' && !val) msgs.push(`«${label}» مطلوب ولا يمكن تركه فارغاً.`);
+      else if (rule === 'checked' && !el.checked) msgs.push(`يجب تفعيل «${label}» لتأكيد عملية التحويل.`);
+      else if (rule === 'minName') {
+        if (!val) msgs.push(`«${label}» مطلوب.`);
+        else {
+          if (val.length < 3) msgs.push(`الاسم قصير جداً (${val.length} أحرف)، يجب أن يكون 3 أحرف على الأقل.`);
+          if (/\d/.test(val)) msgs.push(`الاسم لا يجب أن يحتوي على أرقام.`);
+          if (val.trim().split(/\s+/).length < 2) msgs.push(`يُفضل كتابة الاسم الثنائي أو الكامل (مثال: أحمد محمود).`);
+        }
+      } else if (rule === 'email') {
+        if (!val) msgs.push(`«${label}» مطلوب.`);
+        else {
+          if (!val.includes('@')) msgs.push(`البريد الإلكتروني ينقصه رمز (@).`);
+          else { const p = val.split('@'); if (!p[0]) msgs.push(`الجزء السابق لرمز (@) فارغ.`); if (!p[1] || !p[1].includes('.')) msgs.push(`نطاق البريد الإلكتروني غير مكتمل.`); }
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) msgs.push(`صيغة البريد الإلكتروني غير صحيحة.`);
+        }
+      } else if (rule === 'egPhone') {
+        const clean = val.replace(/\s+/g, '');
+        if (!clean) msgs.push(`«${label}» مطلوب.`);
+        else {
+          if (!/^\d+$/.test(clean)) msgs.push(`رقم الهاتف يجب أن يحتوي على أرقام فقط.`);
+          if (clean.length !== 11) msgs.push(`رقم الهاتف المصري يجب أن يتكون من 11 رقماً (الحالي: ${clean.length}).`);
+          if (!/^01[0125]/.test(clean)) msgs.push(`يجب أن يبدأ الرقم بأحد مفاتيح مصر (010، 011، 012، 015).`);
+        }
+      } else if (rule === 'emailOrPhone') {
+        const clean = val.replace(/\s+/g, '');
+        if (!val) msgs.push(`أدخل البريد الإلكتروني أو رقم الهاتف المصري.`);
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val) && !/^01[0125]\d{8}$/.test(clean)) msgs.push(`القيمة المدخلة غير صحيحة.`);
+      } else if (rule === 'loginPassword') {
+        if (!rawVal) msgs.push(`كلمة المرور مطلوبة لتسجيل الدخول.`);
+        else { if (rawVal.length < 8) msgs.push(`كلمة المرور قصيرة (الحد الأدنى 8 أحرف).`); if (/\s/.test(rawVal)) msgs.push(`كلمة المرور لا تحتوي على مسافات.`); }
+      } else if (rule === 'otpCode') {
+        const clean = val.replace(/\s+/g, '');
+        if (!clean) msgs.push(`رمز التحقق OTP مطلوب.`);
+        else { if (!/^\d+$/.test(clean)) msgs.push(`رمز التحقق يجب أن يكون أرقاماً فقط.`); if (clean.length !== 6) msgs.push(`رمز التحقق يجب أن يتكون من 6 أرقام.`); }
+      } else if (rule === 'strongPassword') {
+        if (!rawVal) msgs.push(`«${label}» مطلوبة لإنشاء الحساب.`);
+        else {
+          if (rawVal.length < 8) msgs.push(`يجب ألا تقل عن 8 أحرف.`);
+          if (!/[A-Z]/.test(rawVal)) msgs.push(`ينقصها حرف إنجليزي كبير (A-Z).`);
+          if (!/[a-z]/.test(rawVal)) msgs.push(`ينقصها حرف إنجليزي صغير (a-z).`);
+          if (!/\d/.test(rawVal)) msgs.push(`ينقصها رقم واحد على الأقل (0-9).`);
+          if (/\s/.test(rawVal)) msgs.push(`لا يُسمح بوجود مسافات.`);
+        }
+      } else if (rule === 'confirmPassword') {
+        const target = document.getElementById(el.dataset.match);
+        if (!rawVal) msgs.push(`يرجى إعادة كتابة كلمة المرور للتأكيد.`);
+        else if (!target || rawVal !== target.value) msgs.push(`كلمة المرور غير متطابقة.`);
+      }
+      if (msgs.length) { if (showError) setFieldErrors(el, msgs); return msgs.map(m => `${label}: ${m}`); }
+      clearFieldError(el);
+      return [];
+    }
+
+    function validateContainer(container, summaryId) {
+      const fields = Array.from(container.querySelectorAll('[data-rule]'));
+      const errors = [];
+      let firstInvalid = null;
+      fields.forEach(f => {
+        const fieldMsgs = validateField(f, true);
+        if (fieldMsgs.length) { fieldMsgs.forEach(m => errors.push({ id: f.id, msg: m })); if (!firstInvalid) firstInvalid = f; }
+      });
+      const summary = document.getElementById(summaryId);
+      if (summary) {
+        if (errors.length) {
+          summary.classList.remove('d-none', 'sq-shake');
+          void summary.offsetWidth;
+          summary.classList.add('sq-shake');
+          summary.innerHTML = `<div class="fw-black mb-1">يرجى تصحيح الأخطاء التالية (${errors.length}):</div>` + errors.map(e => `<div>• ${escapeHtml(e.msg)}</div>`).join('');
+          if (firstInvalid) firstInvalid.focus();
+        } else { summary.classList.add('d-none'); summary.innerHTML = ''; }
+      }
+      return errors;
+    }
+
+    function showForgotSummary(msg) {
+      const summary = document.getElementById('forgotSummary');
+      if (!summary) return;
+      summary.classList.remove('d-none', 'sq-shake');
+      void summary.offsetWidth;
+      summary.classList.add('sq-shake');
+      summary.innerHTML = `<div class="fw-bold">${escapeHtml(msg)}</div>`;
+    }
+
+    function bindSilentClearListeners() {
+      document.querySelectorAll('[data-rule]').forEach(el => {
+        const handler = () => {
+          clearFieldError(el);
+          document.querySelectorAll('.validation-summary').forEach(s => {
+            const parent = s.closest('form, #forgotPasswordPanel, .sq-modal-dialog');
+            if (parent && parent.querySelectorAll('.is-invalid').length === 0) s.classList.add('d-none');
+          });
+        };
+        el.addEventListener('input', handler); el.addEventListener('focus', handler); el.addEventListener('change', handler);
+      });
+      const regPwd = document.getElementById('regPassword');
+      if (regPwd) regPwd.addEventListener('input', updateRegPasswordStrength);
+      const loginPwd = document.getElementById('loginPassword');
+      const capsHint = document.getElementById('loginCapsHint');
+      if (loginPwd && capsHint) {
+        const checkCaps = e => { if (typeof e.getModifierState === 'function') capsHint.classList.toggle('d-none', !e.getModifierState('CapsLock')); };
+        loginPwd.addEventListener('keydown', checkCaps); loginPwd.addEventListener('keyup', checkCaps); loginPwd.addEventListener('blur', () => capsHint.classList.add('d-none'));
+      }
+    }
+
+    async function checkOtpApiHealth(showToast = false) {
+      const dot = document.getElementById('otpApiDot'), label = document.getElementById('otpApiLabel'), hint = document.getElementById('otpApiHint');
+      if (!dot || !label) return;
+      dot.className = 'otp-status-dot'; label.textContent = 'جاري الفحص...';
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+      try {
+        const res = await fetch(`${OTP_API}/health`, { method: 'GET', signal: controller.signal }).catch(() => fetch(`${OTP_API}/send-otp`, { method: 'OPTIONS', signal: controller.signal }));
+        clearTimeout(timeoutId);
+        if (res && (res.ok || [204, 404, 405].includes(res.status))) {
+          dot.className = 'otp-status-dot online'; label.textContent = 'متصل';
+          if (hint) hint.classList.add('d-none');
+          if (showToast) notify('خادم OTP متاح على localhost:3001');
+          return true;
+        }
+        throw new Error('UNREACHABLE');
+      } catch {
+        clearTimeout(timeoutId);
+        dot.className = 'otp-status-dot offline'; label.textContent = 'غير متصل';
+        if (hint) hint.classList.remove('d-none');
+        if (showToast) notify('تعذر الاتصال بـ localhost:3001', 'error');
+        return false;
+      }
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('tabLoginBtn').classList.toggle('active', isLogin);
+      document.getElementById('tabRegisterBtn').classList.toggle('active', !isLogin);
+      document.getElementById('forgotPasswordPanel').classList.add('d-none');
+      document.getElementById('loginForm').classList.toggle('d-none', !isLogin);
+      document.getElementById('registerForm').classList.toggle('d-none', isLogin);
+      if (!isLogin) updateRegPasswordStrength();
+    }
+
+    function openForgotPasswordFlow() {
+      document.getElementById('loginForm').classList.add('d-none');
+      document.getElementById('registerForm').classList.add('d-none');
+      document.getElementById('forgotPasswordPanel').classList.remove('d-none');
+      document.getElementById('otpStep1').classList.remove('d-none');
+      document.getElementById('otpStep2').classList.add('d-none');
+      document.getElementById('otpStepperBar').style.width = '50%';
+      document.getElementById('forgotSummary').classList.add('d-none');
+      const loginVal = document.getElementById('loginEmail').value.trim();
+      if (loginVal) document.getElementById('otpIdentifier').value = loginVal;
+      checkOtpApiHealth(false);
+    }
+
+    function closeForgotPasswordFlow() { document.getElementById('forgotPasswordPanel').classList.add('d-none'); switchAuthTab('login'); }
+
+    function startOtpCountdowns(expiresAt, resendUntil) {
+      clearInterval(state.otpTimer);
+      const tick = () => {
+        const now = Date.now(), expRem = Math.max(0, Math.floor((expiresAt - now) / 1000));
+        const expEl = document.getElementById('otpCountdownText');
+        if (expEl) expEl.textContent = expRem > 0 ? `${String(Math.floor(expRem / 60)).padStart(2, '0')}:${String(expRem % 60).padStart(2, '0')}` : 'انتهت الصلاحية';
+        const resendRem = Math.max(0, Math.ceil((resendUntil - now) / 1000));
+        const secEl = document.getElementById('resendSec'), btn = document.getElementById('resendOtpBtn');
+        if (secEl) secEl.textContent = String(resendRem);
+        if (btn) btn.disabled = resendRem > 0;
+        if (expRem <= 0 && resendRem <= 0) clearInterval(state.otpTimer);
+      };
+      tick(); state.otpTimer = setInterval(tick, 1000);
+    }
+
+    async function sendResetOtp(isResend = false) {
+      const saved = readStore(KEYS.OTP_RESET, null);
+      let identifier = (isResend && saved && saved.identifier) ? saved.identifier : '';
+      if (!identifier) {
+        if (validateContainer(document.getElementById('otpStep1'), 'forgotSummary').length) return;
+        identifier = document.getElementById('otpIdentifier').value.trim().toLowerCase();
+      }
+      const sendBtn = document.getElementById('sendOtpBtn'), resendBtn = document.getElementById('resendOtpBtn'), hint = document.getElementById('otpApiHint');
+      if (sendBtn) sendBtn.disabled = true; if (resendBtn) resendBtn.disabled = true;
+      try {
+        const res = await fetch(`${OTP_API}/send-otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: identifier, identifier }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) { const errMsg = data.error || 'تعذر إرسال رمز التحقق.'; showForgotSummary(errMsg); notify(errMsg, 'error'); return; }
+        const now = Date.now(), expiresAt = Number(data.expiresAt) || (now + 180000), resendUntil = Number(data.resendUntil) || (now + 60000);
+        writeStore(KEYS.OTP_RESET, { email: (data.email || identifier).toLowerCase(), identifier, expiresAt, resendUntil });
+        if (hint) hint.classList.add('d-none');
+        document.getElementById('otpApiDot').className = 'otp-status-dot online'; document.getElementById('otpApiLabel').textContent = 'متصل';
+        document.getElementById('forgotSummary').classList.add('d-none'); document.getElementById('otpDeliveryCode').textContent = data.devCode || 'تم الإرسال';
+        document.getElementById('otpStep1').classList.add('d-none'); document.getElementById('otpStep2').classList.remove('d-none');
+        document.getElementById('otpStepperBar').style.width = '100%';
+        startOtpCountdowns(expiresAt, resendUntil);
+        notify(isResend ? 'تم إرسال رمز OTP جديد' : 'تم إرسال رمز التحقق إلى بريدك');
+      } catch {
+        document.getElementById('otpApiDot').className = 'otp-status-dot offline'; document.getElementById('otpApiLabel').textContent = 'غير متصل';
+        if (hint) hint.classList.remove('d-none');
+        showForgotSummary('تعذر الاتصال بالخادم (http://localhost:3001).'); notify('تعذر الاتصال بـ localhost:3001', 'error');
+      } finally {
+        if (sendBtn) sendBtn.disabled = false;
+        const currentSaved = readStore(KEYS.OTP_RESET, null);
+        if (resendBtn && (!currentSaved || Date.now() >= (currentSaved.resendUntil || 0))) resendBtn.disabled = false;
+      }
+    }
+
+    function copyResetOtp() {
+      const code = document.getElementById('otpDeliveryCode').textContent.trim();
+      if (!code || code === '------') return;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => notify('تم نسخ رمز OTP')).catch(() => { fallbackCopy(code); notify('تم نسخ رمز OTP'); });
+      else { fallbackCopy(code); notify('تم نسخ رمز OTP'); }
+    }
+
+    async function verifyOtpAndResetPassword() {
+      if (validateContainer(document.getElementById('otpStep2'), 'forgotSummary').length) return;
+      const saved = readStore(KEYS.OTP_RESET, null);
+      const identifier = (saved?.email || saved?.identifier || document.getElementById('otpIdentifier').value || '').trim().toLowerCase();
+      const code = document.getElementById('otpCodeInput').value.trim(), newPwd = document.getElementById('otpNewPassword').value;
+      const verifyBtn = document.getElementById('verifyOtpBtn'), hint = document.getElementById('otpApiHint');
+      if (saved && Date.now() > saved.expiresAt) { showForgotSummary('انتهت صلاحية رمز OTP.'); return; }
+      if (verifyBtn) verifyBtn.disabled = true;
+      try {
+        const res = await fetch(`${OTP_API}/verify-otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: identifier, identifier, code }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) { const errMsg = data.error || 'رمز التحقق غير صحيح.'; showForgotSummary(errMsg); notify(errMsg, 'error'); return; }
+        const users = readStore(KEYS.USERS, []);
+        const idx = users.findIndex(u => (u.email || '').toLowerCase() === identifier || (u.phone || '') === identifier);
+        const salt = Math.random().toString(36).slice(2, 10);
+        if (idx !== -1) { users[idx] = { ...users[idx], salt, hash: digestPassword(newPwd, salt) }; writeStore(KEYS.USERS, users); }
+        localStorage.removeItem(KEYS.OTP_RESET); localStorage.removeItem(KEYS.LOCKOUT); clearInterval(state.otpTimer);
+        if (hint) hint.classList.add('d-none');
+        document.getElementById('loginEmail').value = idx !== -1 ? users[idx].email : identifier;
+        document.getElementById('loginPassword').value = '';
+        closeForgotPasswordFlow();
+        notify('تم تغيير كلمة المرور بنجاح');
+      } catch {
+        if (hint) hint.classList.remove('d-none');
+        showForgotSummary('تعذر التحقق من الرمز.'); notify('تعذر التحقق من الرمز', 'error');
+      } finally { if (verifyBtn) verifyBtn.disabled = false; }
+    }
+
+    function activateSession(user) {
+      writeStore(KEYS.SESSION, { name: user.name, email: user.email, phone: user.phone });
+      document.getElementById('authGate').classList.add('d-none');
+      document.getElementById('appShell').classList.remove('d-none');
+      document.getElementById('sessionUserLabel').textContent = `${user.name} • ${user.phone}`;
+      getActiveVodafoneNumber(false);
+      renderCategoryBar(); renderCatalog(); updateCartUI(); updateOrdersBadge(); updateFavBadge();
+    }
+
+    function logoutUser() {
+      localStorage.removeItem(KEYS.SESSION);
+      document.getElementById('appShell').classList.add('d-none');
+      document.getElementById('authGate').classList.remove('d-none');
+      switchAuthTab('login');
+    }
+
+    function createQuickAccount() {
+      const rnd = Math.floor(1000 + Math.random() * 9000);
+      const phone = `010${Math.floor(10000000 + Math.random() * 89999999)}`;
+      const email = `saqr.${rnd}@mail.eg`, name = `مستخدم صقر ${rnd}`, salt = Math.random().toString(36).slice(2, 10);
+      const users = readStore(KEYS.USERS, []);
+      const user = { name, email, phone, salt, hash: digestPassword(`SaqrPass${rnd}`, salt) };
+      users.push(user); writeStore(KEYS.USERS, users);
+      activateSession(user); notify('تم إنشاء الحساب وتفعيل الجلسة فوراً');
+    }
+
+    function bindAuthForms() {
+      document.getElementById('loginForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const lockUntil = Number(localStorage.getItem(KEYS.LOCKOUT) || 0);
+        if (Date.now() < lockUntil) {
+          const sec = Math.ceil((lockUntil - Date.now()) / 1000);
+          const banner = document.getElementById('lockoutBanner');
+          banner.classList.remove('d-none'); banner.textContent = `تم إيقاف محاولات الدخول مؤقتاً. المتبقي: ${sec} ثانية.`;
+          notify(`انتظر ${sec} ثانية`, 'error'); return;
+        }
+        if (validateContainer(e.currentTarget, 'loginSummary').length) return;
+        const idInput = document.getElementById('loginEmail'), pwdInput = document.getElementById('loginPassword');
+        const id = idInput.value.trim().toLowerCase(), pwd = pwdInput.value;
+        const users = readStore(KEYS.USERS, []);
+        const user = users.find(u => (u.email || '').toLowerCase() === id || (u.phone || '') === id);
+        const summary = document.getElementById('loginSummary');
+        if (!user) {
+          const msg = 'هذا البريد الإلكتروني أو رقم الهاتف غير مسجل.';
+          setFieldErrors(idInput, [msg]); summary.classList.remove('d-none', 'sq-shake'); void summary.offsetWidth; summary.classList.add('sq-shake');
+          summary.innerHTML = `<div class="fw-black mb-1">تعذر تسجيل الدخول:</div><div>• ${escapeHtml(msg)}</div>`; notify(msg, 'error'); return;
+        }
+        if (digestPassword(pwd, user.salt) !== user.hash) {
+          const attempts = Number(localStorage.getItem(KEYS.ATTEMPTS) || 0) + 1;
+          const remaining = Math.max(0, MAX_LOGIN_ATTEMPTS - attempts);
+          const pwdErrors = ['كلمة المرور غير صحيحة!', attempts >= MAX_LOGIN_ATTEMPTS ? 'تم قفل الدخول لمدة 30 ثانية.' : `المحاولة ${attempts} من ${MAX_LOGIN_ATTEMPTS} — متبقي ${remaining}.`];
+          setFieldErrors(pwdInput, pwdErrors); summary.classList.remove('d-none', 'sq-shake'); void summary.offsetWidth; summary.classList.add('sq-shake');
+          summary.innerHTML = `<div class="fw-black mb-1">فشل التحقق:</div>` + pwdErrors.map(m => `<div>• ${escapeHtml(m)}</div>`).join('');
+          if (attempts >= MAX_LOGIN_ATTEMPTS) { localStorage.setItem(KEYS.LOCKOUT, String(Date.now() + 30000)); localStorage.setItem(KEYS.ATTEMPTS, '0'); }
+          else localStorage.setItem(KEYS.ATTEMPTS, String(attempts));
+          notify(`كلمة المرور غلط (${attempts}/${MAX_LOGIN_ATTEMPTS})`, 'error'); return;
+        }
+        localStorage.setItem(KEYS.ATTEMPTS, '0'); localStorage.removeItem(KEYS.LOCKOUT);
+        document.getElementById('lockoutBanner').classList.add('d-none');
+        activateSession(user); notify(`أهلاً بك يا ${user.name}`);
+      });
+
+      document.getElementById('registerForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (validateContainer(e.currentTarget, 'registerSummary').length) return;
+        const nameEl = document.getElementById('regName'), emailEl = document.getElementById('regEmail'), phoneEl = document.getElementById('regPhone'), pwdEl = document.getElementById('regPassword');
+        const name = nameEl.value.trim(), email = emailEl.value.trim().toLowerCase(), phone = phoneEl.value.trim(), pwd = pwdEl.value;
+        const users = readStore(KEYS.USERS, []);
+        const dupErrors = [];
+        if (users.some(u => (u.email || '').toLowerCase() === email)) { setFieldErrors(emailEl, ['البريد الإلكتروني مسجل بالفعل.']); dupErrors.push('البريد الإلكتروني مستخدم مسبقاً.'); }
+        if (users.some(u => u.phone === phone)) { setFieldErrors(phoneEl, ['رقم الهاتف مسجل بالفعل.']); dupErrors.push('رقم الهاتف مستخدم مسبقاً.'); }
+        if (dupErrors.length) {
+          const summary = document.getElementById('registerSummary');
+          summary.classList.remove('d-none', 'sq-shake'); void summary.offsetWidth; summary.classList.add('sq-shake');
+          summary.innerHTML = `<div class="fw-black mb-1">تعذر إنشاء الحساب:</div>` + dupErrors.map(m => `<div>• ${escapeHtml(m)}</div>`).join('');
+          notify(dupErrors[0], 'error'); return;
+        }
+        const salt = Math.random().toString(36).slice(2, 10);
+        const user = { name, email, phone, salt, hash: digestPassword(pwd, salt) };
+        users.push(user); writeStore(KEYS.USERS, users);
+        e.currentTarget.reset(); updateRegPasswordStrength();
+        activateSession(user); notify('تم إنشاء حسابك بنجاح');
+      });
+    }
+
+    function getCatalog() {
+      if (catalogCache) return catalogCache;
+      const list = []; let sku = 1001;
+      for (const cat of CATEGORIES.filter(c => c.id !== 'all')) {
+        for (let i = 0; i < 90; i++) {
+          const pack = i % 3 === 0 ? 'عبوة اقتصادية' : (i % 3 === 1 ? 'تركيز قياسي' : 'عبوة عائلية');
+          const rx = (cat.id === 'antibiotics' || cat.id === 'cardio' || cat.id === 'diabetes') && (i % 4 !== 0) ? 'Rx' : 'OTC';
+          list.push({ id: `SQR-${sku}`, name: `${cat.items[i % cat.items.length]} (${pack})`, category: cat.id, categoryName: cat.name, rx, price: 25 + ((sku * 17) % 340) });
+          sku++;
+        }
+      }
+      catalogCache = list; return list;
+    }
+
+    function renderCategoryBar() {
+      document.getElementById('categoryBar').innerHTML = CATEGORIES.map(c => `<button type="button" class="cat-pill ${state.category === c.id ? 'active' : ''}" onclick="selectCategory('${escapeHtml(c.id)}')">${escapeHtml(c.name)}</button>`).join('');
+    }
+    function selectCategory(catId) { state.category = catId; state.page = 1; renderCategoryBar(); renderCatalog(); }
+    function toggleFavOnly() {
+      state.favOnly = !state.favOnly; state.page = 1;
+      document.getElementById('favOnlyBtn').classList.toggle('btn-accent', state.favOnly);
+      document.getElementById('favOnlyBtn').classList.toggle('btn-outline-secondary', !state.favOnly);
+      renderCatalog();
+    }
+    function toggleFav(id) {
+      const favs = new Set(readStore(KEYS.FAVS, []));
+      if (favs.has(id)) favs.delete(id); else favs.add(id);
+      writeStore(KEYS.FAVS, Array.from(favs)); updateFavBadge(); renderCatalog();
+    }
+    function updateFavBadge() { document.getElementById('favCountBadge').textContent = String(readStore(KEYS.FAVS, []).length); }
+
+    function getFilteredProducts() {
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const rx = document.getElementById('rxFilter').value, sort = document.getElementById('sortSelect').value;
+      const favs = new Set(readStore(KEYS.FAVS, []));
+      let items = getCatalog().filter(p => {
+        if (state.category !== 'all' && p.category !== state.category) return false;
+        if (rx !== 'all' && p.rx !== rx) return false;
+        if (state.favOnly && !favs.has(p.id)) return false;
+        if (q && !p.name.toLowerCase().includes(q) && !p.id.toLowerCase().includes(q) && !p.categoryName.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (sort === 'price-asc') items.sort((a, b) => a.price - b.price);
+      if (sort === 'price-desc') items.sort((a, b) => b.price - a.price);
+      return items;
+    }
+
+    function renderCatalog() {
+      const items = getFilteredProducts(), totalPages = Math.max(1, Math.ceil(items.length / state.pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+      const slice = items.slice((state.page - 1) * state.pageSize, state.page * state.pageSize), favs = new Set(readStore(KEYS.FAVS, []));
+      document.getElementById('catalogStats').textContent = `عرض ${slice.length} من أصل ${items.length} صنف`;
+      document.getElementById('pageIndicator').textContent = `${state.page} / ${totalPages}`;
+      document.getElementById('prevPageBtn').disabled = state.page <= 1; document.getElementById('nextPageBtn').disabled = state.page >= totalPages;
+      const grid = document.getElementById('catalogGrid');
+      if (!slice.length) { grid.innerHTML = '<div class="col-12"><div class="sq-card p-5 text-center text-muted-theme fw-bold">لا توجد منتجات مطابقة.</div></div>'; return; }
+      grid.innerHTML = slice.map((p, i) => `
+        <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+          <div class="sq-card p-3 h-100 d-flex flex-column justify-content-between sq-fade-up" style="animation-delay:${Math.min(i * 25, 250)}ms;">
+            <div>
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge rounded-pill" style="background:var(--accent-soft);color:var(--accent);">${p.rx === 'Rx' ? 'وصفة طبية' : 'بدون وصفة'}</span>
+                <button type="button" class="btn btn-sm p-0 border-0 ${favs.has(p.id) ? 'text-danger' : 'text-muted-theme'}" onclick="toggleFav('${escapeHtml(p.id)}')"><i class="bi ${favs.has(p.id) ? 'bi-heart-fill' : 'bi-heart'} fs-5"></i></button>
+              </div>
+              <div class="small text-muted-theme">${escapeHtml(p.categoryName)} • ${escapeHtml(p.id)}</div>
+              <h6 class="fw-black mt-1 mb-3">${escapeHtml(p.name)}</h6>
+            </div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--border-color) !important;">
+              <span class="fw-black fs-6 text-accent">${escapeHtml(p.price)} ج.م</span>
+              <button type="button" class="btn btn-sm btn-accent rounded-pill px-3" onclick="addToCart('${escapeHtml(p.id)}')"><i class="bi bi-plus-lg"></i> أضف</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function changePage(delta) { state.page = Math.max(1, state.page + delta); renderCatalog(); window.scrollTo({ top: 180, behavior: 'smooth' }); }
+
+    function addToCart(id, silent = false) {
+      const prod = getCatalog().find(p => p.id === id);
+      if (!prod) return;
+      const cart = readStore(KEYS.CART, []);
+      const found = cart.find(x => x.id === id);
+      if (found) found.qty += 1; else cart.push({ id: prod.id, name: prod.name, price: prod.price, qty: 1 });
+      writeStore(KEYS.CART, cart); updateCartUI();
+      if (!silent) notify(`تمت إضافة ${prod.name} إلى السلة`);
+    }
+
+    function addBundle(type) {
+      (type === 'fever' ? ['SQR-1001', 'SQR-1002', 'SQR-1003'] : ['SQR-1271', 'SQR-1272', 'SQR-1273']).forEach(id => addToCart(id, true));
+      updateCartUI(); notify('تمت إضافة الباقة إلى السلة'); toggleCartDrawer(true);
+    }
+
+    function reorderLastOrder() {
+      const orders = readStore(KEYS.ORDERS, []);
+      if (!orders.length) { notify('لا يوجد طلب سابق'); return; }
+      const cart = readStore(KEYS.CART, []);
+      (orders[0].items || []).forEach(it => { const f = cart.find(x => x.id === it.id); if (f) f.qty += it.qty; else cart.push({ ...it }); });
+      writeStore(KEYS.CART, cart); updateCartUI(); notify('تمت إضافة منتجات آخر طلب'); toggleCartDrawer(true);
+    }
+
+    function updateCartQty(id, delta) {
+      writeStore(KEYS.CART, readStore(KEYS.CART, []).map(x => x.id === id ? { ...x, qty: x.qty + delta } : x).filter(x => x.qty > 0));
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const cart = readStore(KEYS.CART, []), count = cart.reduce((s, x) => s + x.qty, 0);
+      const total = count ? cart.reduce((s, x) => s + x.price * x.qty, 0) + 35 : 0;
+      const badge = document.getElementById('cartCountBadge');
+      badge.textContent = String(count); badge.classList.remove('sq-pop-in'); void badge.offsetWidth; badge.classList.add('sq-pop-in');
+      document.getElementById('cartTotalText').textContent = `${total} ج.م`;
+      const box = document.getElementById('cartItemsContainer');
+      if (!cart.length) { box.innerHTML = '<div class="text-center text-muted-theme py-5 fw-bold">السلة فارغة حالياً</div>'; return; }
+      box.innerHTML = cart.map(it => `
+        <div class="p-3 rounded-3 border d-flex justify-content-between align-items-center gap-2" style="background:var(--surface-2);border-color:var(--border-color) !important;">
+          <div><div class="fw-bold small">${escapeHtml(it.name)}</div><div class="text-accent fw-black small">${escapeHtml(it.price * it.qty)} ج.م</div></div>
+          <div class="d-flex align-items-center gap-1">
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" style="width:28px;height:28px;padding:0;" onclick="updateCartQty('${escapeHtml(it.id)}', -1)">-</button>
+            <span class="fw-bold px-2 small">${escapeHtml(it.qty)}</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle" style="width:28px;height:28px;padding:0;" onclick="updateCartQty('${escapeHtml(it.id)}', 1)">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleCartDrawer(open) { document.getElementById('cartDrawer').classList.toggle('open', open); }
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+    function selectUnitType(type) {
+      state.unitType = type;
+      document.getElementById('unitChoiceApartment').classList.toggle('active', type === 'شقة');
+      document.getElementById('unitChoiceOffice').classList.toggle('active', type === 'مكتب');
+      document.querySelectorAll('input[name="unitTypeRadio"]').forEach(r => { r.checked = r.value === type; });
+    }
+
+    function openCheckoutModal() {
+      if (!readStore(KEYS.CART, []).length) { notify('أضف منتجات إلى السلة أولاً', 'error'); return; }
+      toggleCartDrawer(false); backToCheckoutStep1(); document.getElementById('checkoutSummary').classList.add('d-none'); openModal('checkoutModal');
+    }
+
+    function backToCheckoutStep1() {
+      document.getElementById('checkoutStep1').classList.remove('d-none'); document.getElementById('checkoutStep2').classList.add('d-none');
+      document.getElementById('checkoutProgressBar').style.width = '50%'; document.getElementById('checkoutStepLabel').textContent = 'الخطوة 1 من 2: بيانات التوصيل';
+    }
+
+    function goToCheckoutStep2() {
+      if (validateContainer(document.getElementById('checkoutStep1'), 'checkoutSummary').length) return;
+      state.pendingAddress = {
+        gov: document.getElementById('addrGov').value, city: document.getElementById('addrCity').value.trim(),
+        street: document.getElementById('addrStreet').value.trim(), building: document.getElementById('addrBuilding').value.trim(),
+        floor: document.getElementById('addrFloor').value.trim(), unit: document.getElementById('addrUnit').value.trim(), unitType: state.unitType
+      };
+      const total = readStore(KEYS.CART, []).reduce((s, x) => s + x.price * x.qty, 0) + 35;
+      document.getElementById('vfAmountText').textContent = `${total} ج.م`;
+      document.getElementById('vfTargetNumber').textContent = getActiveVodafoneNumber(false);
+      document.getElementById('checkoutStep1').classList.add('d-none'); document.getElementById('checkoutStep2').classList.remove('d-none');
+      document.getElementById('checkoutProgressBar').style.width = '100%'; document.getElementById('checkoutStepLabel').textContent = 'الخطوة 2 من 2: التحويل عبر فودافون كاش';
+    }
+
+    function confirmVodafoneOrder() {
+      if (validateContainer(document.getElementById('checkoutStep2'), 'checkoutSummary').length) return;
+      const cart = readStore(KEYS.CART, []);
+      if (!cart.length) return;
+      const session = readStore(KEYS.SESSION, {}), subtotal = cart.reduce((s, x) => s + x.price * x.qty, 0), delivery = 35, total = subtotal + delivery;
+      const order = {
+        id: `ORD-${Date.now().toString().slice(-6)}`, date: new Date().toLocaleString('ar-EG'),
+        customer: session.name || 'عميل صقر', phone: session.phone || '', address: state.pendingAddress,
+        payment: { method: 'فودافون كاش', targetNumber: getActiveVodafoneNumber(), senderPhone: document.getElementById('vfSenderPhone').value.trim() },
+        items: cart, subtotal, delivery, total, status: 'قيد المراجعة'
+      };
+      const orders = readStore(KEYS.ORDERS, []); orders.unshift(order); writeStore(KEYS.ORDERS, orders);
+      writeStore(KEYS.CART, []); getActiveVodafoneNumber();
+      updateCartUI(); updateOrdersBadge(); closeModal('checkoutModal'); showReceipt(order); notify('تم تأكيد الطلب وإصدار الإيصال');
+    }
+
+    function showReceipt(order) {
+      if (!order) return;
+      state.lastReceipt = order;
+      const a = order.address || {};
+      document.getElementById('receiptContent').innerHTML = `
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div><div class="fw-black fs-5">صيدلية صقر</div><small class="text-muted-theme">رقم الطلب: ${escapeHtml(order.id)} • ${escapeHtml(order.date)}</small></div>
+          <span class="badge rounded-pill" style="background:var(--accent-soft);color:var(--accent);">${escapeHtml(order.status)}</span>
+        </div>
+        <div class="small mb-3">
+          <div><strong>العميل:</strong> ${escapeHtml(order.customer)}</div>
+          <div><strong>العنوان:</strong> ${escapeHtml(a.gov || '')} - ${escapeHtml(a.city || '')} - شارع ${escapeHtml(a.street || '')} - عمارة ${escapeHtml(a.building || '')} - الدور ${escapeHtml(a.floor || '')} - ${escapeHtml(a.unitType || 'شقة')} ${escapeHtml(a.unit || '')}</div>
+          <div><strong>فودافون كاش (المحول إليه):</strong> <span dir="ltr">${escapeHtml(order.payment?.targetNumber || '')}</span></div>
+          <div><strong>المحفظة المحوِّلة:</strong> <span dir="ltr">${escapeHtml(order.payment?.senderPhone || '')}</span></div>
+        </div>
+        <div class="border-top pt-2 vstack gap-1 small" style="border-color:var(--border-color) !important;">
+          ${(order.items || []).map(it => `<div class="d-flex justify-content-between"><span>${escapeHtml(it.name)} × ${escapeHtml(it.qty)}</span><strong>${escapeHtml(it.price * it.qty)} ج.م</strong></div>`).join('')}
+          <div class="d-flex justify-content-between text-muted-theme"><span>التوصيل</span><span>${escapeHtml(order.delivery)} ج.م</span></div>
+          <div class="d-flex justify-content-between fw-black fs-6 text-accent border-top pt-2 mt-1" style="border-color:var(--border-color) !important;"><span>الإجمالي</span><span>${escapeHtml(order.total)} ج.م</span></div>
+        </div>
+      `;
+      openModal('receiptModal');
+    }
+
+    function openOrderReceiptById(orderId) {
+      const found = readStore(KEYS.ORDERS, []).find(o => o.id === orderId);
+      if (!found) { notify('تعذر العثور على الإيصال', 'error'); return; }
+      showReceipt(found);
+    }
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime }), url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+    }
+    function downloadReceiptJson() { if (state.lastReceipt) { downloadFile(`saqr-receipt-${state.lastReceipt.id}.json`, JSON.stringify(state.lastReceipt, null, 2), 'application/json'); notify('تم حفظ JSON'); } }
+    function downloadReceiptHtml() {
+      if (!state.lastReceipt) return;
+      downloadFile(`saqr-receipt-${state.lastReceipt.id}.html`, `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>إيصال ${escapeHtml(state.lastReceipt.id)}</title></head><body style="font-family:Cairo,sans-serif;padding:24px;">${document.getElementById('receiptContent').innerHTML}<p style="margin-top:16px;font-weight:bold;">اعمل Save هتحتاجه بعدين</p></body></html>`, 'text/html');
+      notify('تم حفظ الإيصال بنجاح');
+    }
+
+    function updateOrdersBadge() { document.getElementById('ordersCountBadge').textContent = String(readStore(KEYS.ORDERS, []).length); }
+
+    function openOrdersModal() {
+      const orders = readStore(KEYS.ORDERS, []), box = document.getElementById('ordersListContainer');
+      const statuses = ['قيد المراجعة', 'تم التأكيد', 'جاري التوصيل', 'تم التسليم'];
+      if (!orders.length) { box.innerHTML = '<div class="text-center text-muted-theme py-4 fw-bold">لا توجد طلبات مسجلة بعد.</div>'; }
+      else {
+        box.innerHTML = orders.map(o => `
+          <div class="p-3 rounded-3 border d-flex flex-wrap justify-content-between align-items-center gap-2" style="background:var(--surface-2);border-color:var(--border-color) !important;">
+            <div><div class="fw-black">${escapeHtml(o.id)} • <span class="text-accent">${escapeHtml(o.total)} ج.م</span></div><small class="text-muted-theme">${escapeHtml(o.date)} • فودافون كاش: <span dir="ltr">${escapeHtml(o.payment?.targetNumber || '')}</span></small></div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <select class="form-select form-select-sm rounded-pill" style="width:auto;" onchange="updateOrderStatus('${escapeHtml(o.id)}', this.value)">
+                ${statuses.map(st => `<option value="${escapeHtml(st)}" ${o.status === st ? 'selected' : ''}>${escapeHtml(st)}</option>`).join('')}
+              </select>
+              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="openOrderReceiptById('${escapeHtml(o.id)}')">عرض الإيصال</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      openModal('ordersModal');
+    }
+
+    function updateOrderStatus(id, status) {
+      writeStore(KEYS.ORDERS, readStore(KEYS.ORDERS, []).map(o => o.id === id ? { ...o, status } : o));
+      notify('تم تحديث حالة الطلب');
+    }
+
+    function exportOrdersJson() { downloadFile('saqr-orders.json', JSON.stringify(readStore(KEYS.ORDERS, []), null, 2), 'application/json'); notify('تم تصدير سجل الطلبات'); }
+
+    (function init() {
+      const govSelect = document.getElementById('addrGov');
+      govSelect.innerHTML = '<option value="">اختر المحافظة</option>' + GOVERNORATES.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+      initSky3D();
+      setThemeMode(readStore(KEYS.THEME, 'day'));
+      setAccentColor(readStore(KEYS.ACCENT, 'emerald'));
+      getActiveVodafoneNumber(false);
+      bindAuthForms();
+      bindSilentClearListeners();
+      updateRegPasswordStrength();
+      const session = readStore(KEYS.SESSION, null);
+      if (session && session.email) activateSession(session);
+      else document.getElementById('authGate').classList.remove('d-none');
+    })();
+  </script>
+</body>
+</html>
