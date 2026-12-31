@@ -372,7 +372,22 @@
       60% { transform: translateX(-5px); }
       80% { transform: translateX(5px); }
     }
-    .sq-shake { animation: sqShake 0.38s ease both; }
+    .sq-shake {
+      animation: sqShake 0.38s ease both;
+      border-color: var(--danger) !important;
+      box-shadow: 0 0 0 0.22rem rgba(220, 53, 69, 0.24) !important;
+    }
+    .form-control.is-invalid,
+    .form-select.is-invalid,
+    .form-check-input.is-invalid {
+      border-color: var(--danger) !important;
+      background-image: none;
+    }
+    .form-control.is-invalid:focus,
+    .form-select.is-invalid:focus,
+    .form-check-input.is-invalid:focus {
+      box-shadow: 0 0 0 0.22rem rgba(220, 53, 69, 0.22) !important;
+    }
     .field-error-msg {
       color: var(--danger); font-size: 0.82rem; font-weight: 700; margin-top: 0.32rem;
       display: flex; flex-direction: column; gap: 0.2rem;
@@ -632,7 +647,7 @@
 
   <div id="toastWrap" class="sq-toast-wrap no-print" aria-live="polite"></div>
 
-  <!-- بوابة الدخول والتسجيل واستعادة كلمة المرور -->
+  <!-- بوابة الدخول والتسجيل -->
   <section id="authGate" class="min-vh-100 d-flex align-items-center justify-content-center py-4 px-3">
     <div class="container auth-3d-stage" style="max-width: 540px;">
       <div id="authCard3D" class="sq-card auth-3d-card p-4 p-md-5">
@@ -678,7 +693,6 @@
           <div>
             <div class="d-flex justify-content-between align-items-center mb-1">
               <label class="form-label fw-bold small m-0">كلمة المرور</label>
-              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-bold text-accent" onclick="openForgotPasswordFlow()">هل نسيت كلمة المرور؟</button>
             </div>
             <input id="loginPassword" name="كلمة المرور" data-rule="loginPassword" type="password" class="form-control rounded-3" placeholder="أدخل كلمة المرور (8 أحرف على الأقل)" required />
             <div id="loginPassError" class="field-error-msg d-none"></div>
@@ -725,28 +739,6 @@
           </div>
           <button type="submit" class="btn btn-accent w-100 py-2 rounded-3 fw-bold">إنشاء الحساب والدخول</button>
         </form>
-
-        <div id="forgotPasswordPanel" class="d-none">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <div class="fw-black fs-6">استعادة كلمة المرور (OTP)</div>
-            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="closeForgotPasswordFlow()">العودة</button>
-          </div>
-          <div id="forgotSummary" class="validation-summary d-none mb-3 small"></div>
-          <div id="otpStep1" class="vstack gap-3">
-            <input id="otpIdentifier" name="البريد أو الهاتف المسجل" data-rule="emailOrPhone" type="text" class="form-control rounded-3" placeholder="name@example.com أو 010xxxxxxxx" required />
-            <div id="otpIdentifierError" class="field-error-msg d-none"></div>
-            <button id="sendOtpBtn" type="button" class="btn btn-accent w-100 py-2 rounded-3 fw-bold" onclick="sendResetOtp()">إرسال رمز التحقق (OTP)</button>
-          </div>
-          <div id="otpStep2" class="vstack gap-3 d-none">
-            <input id="otpCodeInput" name="رمز التحقق OTP" data-rule="otpCode" type="text" maxlength="6" class="form-control rounded-3" placeholder="رمز التحقق 6 أرقام" required />
-            <div id="otpCodeError" class="field-error-msg d-none"></div>
-            <input id="otpNewPassword" name="كلمة المرور الجديدة" data-rule="strongPassword" type="password" class="form-control rounded-3" placeholder="كلمة المرور الجديدة" required />
-            <div id="otpNewPassError" class="field-error-msg d-none"></div>
-            <input id="otpConfirmPassword" name="تأكيد كلمة المرور الجديدة" data-rule="confirmPassword" data-match="otpNewPassword" type="password" class="form-control rounded-3" placeholder="تأكيد كلمة المرور" required />
-            <div id="otpConfirmPassError" class="field-error-msg d-none"></div>
-            <button id="verifyOtpBtn" type="button" class="btn btn-accent w-100 py-2 rounded-3 fw-bold" onclick="verifyOtpAndResetPassword()">تأكيد وتغيير كلمة المرور</button>
-          </div>
-        </div>
       </div>
     </div>
   </section>
@@ -1067,6 +1059,7 @@
       <div id="ordersListContainer" class="vstack gap-2 sq-list-reveal d-none"></div>
     </div>
   </div>
+
   <!-- نافذة المراجعات الموحدة (للإيميلين المصرح لهما فقط) -->
   <div id="reviewsModal" class="sq-modal-backdrop no-print" role="dialog" aria-modal="true">
     <div class="sq-modal-dialog p-4" style="max-width: 920px;">
@@ -1360,7 +1353,6 @@
     }
   </script>
   <script>
-    const OTP_API = "http://localhost:3001";
     const ALLOWED_RECEIVER_EMAILS = [
       "yaseenkhaled16.11@gmail.com",
       "shaakshook@gmail.com"
@@ -1382,7 +1374,6 @@
       FAVS: "saqr_favs_v3",
       ORDERS: "saqr_orders_v3",
       JOBS: "saqr_job_applications_v1",
-      OTP_RESET: "saqr_otp_reset_v3",
       SETTINGS: "saqr_settings_v3",
       LANG: "saqr_lang_v1"
     };
@@ -1479,10 +1470,6 @@
         regPhoneErr: "يرجى إدخال رقم هاتف مصري صحيح (11 رقماً).",
         regPassErr: "كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حرف كبير وصغير ورقم.",
         regConfirmErr: "تأكيد كلمة المرور غير مطابق.",
-        otpIdErr: "يرجى إدخال البريد الإلكتروني أو رقم الهاتف المسجل.",
-        otpCodeErr: "يرجى إدخال رمز التحقق المكون من 6 أرقام.",
-        otpSentToast: "تم إرسال رمز التحقق (OTP) إلى حسابك.",
-        otpResetSuccess: "تم تغيير كلمة المرور بنجاح.",
         jobErrName: "اكتب الاسم الكامل.",
         jobErrEmail: "اكتب بريد إلكتروني صحيح.",
         jobErrPhone: "اكتب رقم هاتف مصري صحيح.",
@@ -1513,9 +1500,6 @@
         deliveryTime: "وقت التوصيل",
         notes: "ملاحظات",
         rxAttached: "الروشتة المرفقة",
-        noPrescriptions: "لا توجد روشتات مرفوعة حالياً.",
-        rxDeniedTitle: "متقدرش تشوف الروشتات انت عميل",
-        rxDeniedBody: "عرض الروشتات المرفوعة متاح فقط للإيميلين المصرح لهما.",
         receiptAttached: "إثبات التحويل",
         deliveryAsap: "في أسرع وقت ممكن",
         deliveryMorning: "صباحاً (9 ص - 1 م)",
@@ -1594,10 +1578,6 @@
         regPhoneErr: "Please enter a valid Egyptian phone number (11 digits).",
         regPassErr: "Password must be at least 8 characters with uppercase, lowercase, and a number.",
         regConfirmErr: "Password confirmation does not match.",
-        otpIdErr: "Please enter your registered email or phone number.",
-        otpCodeErr: "Please enter the 6-digit OTP verification code.",
-        otpSentToast: "Verification code (OTP) sent to your account.",
-        otpResetSuccess: "Password reset successfully.",
         jobErrName: "Enter your full name.",
         jobErrEmail: "Enter a valid email address.",
         jobErrPhone: "Enter a valid Egyptian phone number.",
@@ -1628,9 +1608,6 @@
         deliveryTime: "Delivery Window",
         notes: "Notes",
         rxAttached: "Attached Prescription",
-        noPrescriptions: "No uploaded prescriptions yet.",
-        rxDeniedTitle: "You can't view prescriptions, you're a customer",
-        rxDeniedBody: "Viewing uploaded prescriptions is restricted to the two authorized emails.",
         receiptAttached: "Transfer Receipt",
         deliveryAsap: "As soon as possible",
         deliveryMorning: "Morning (9 AM - 1 PM)",
@@ -1794,7 +1771,6 @@
 
     function switchAuthTab(tab = "login") {
       const isRegister = tab === "register";
-      document.getElementById("forgotPasswordPanel")?.classList.add("d-none");
       document.getElementById("tabLoginBtn")?.classList.toggle("active", !isRegister);
       document.getElementById("tabRegisterBtn")?.classList.toggle("active", isRegister);
       document.getElementById("loginForm")?.classList.toggle("d-none", isRegister);
@@ -1842,87 +1818,6 @@
       notify(t("quickAccountSuccess"));
     }
 
-    function openForgotPasswordFlow() {
-      document.getElementById("loginForm")?.classList.add("d-none");
-      document.getElementById("registerForm")?.classList.add("d-none");
-      document.getElementById("forgotPasswordPanel")?.classList.remove("d-none");
-      document.getElementById("otpStep1")?.classList.remove("d-none");
-      document.getElementById("otpStep2")?.classList.add("d-none");
-      document.getElementById("forgotSummary")?.classList.add("d-none");
-    }
-
-    function closeForgotPasswordFlow() {
-      document.getElementById("forgotPasswordPanel")?.classList.add("d-none");
-      switchAuthTab("login");
-    }
-
-    async function sendResetOtp() {
-      const identifier = (document.getElementById("otpIdentifier")?.value || "").trim().toLowerCase();
-      const errEl = document.getElementById("otpIdentifierError");
-      const summary = document.getElementById("forgotSummary");
-      if (!identifier) {
-        if (errEl) { errEl.innerHTML = `<div class="field-error-line">${escapeHtml(t("otpIdErr"))}</div>`; errEl.classList.remove("d-none"); }
-        return;
-      }
-      errEl?.classList.add("d-none");
-      summary?.classList.add("d-none");
-
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      writeStore(KEYS.OTP_RESET, { identifier, code, expiresAt: Date.now() + 10 * 60 * 1000 });
-
-      try {
-        await fetch(`${OTP_API}/send-otp`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identifier, code })
-        });
-      } catch {}
-
-      document.getElementById("otpStep1")?.classList.add("d-none");
-      document.getElementById("otpStep2")?.classList.remove("d-none");
-      notify(`${t("otpSentToast")} (${code})`);
-    }
-
-    function verifyOtpAndResetPassword() {
-      const codeInput = (document.getElementById("otpCodeInput")?.value || "").trim();
-      const newPass = document.getElementById("otpNewPassword")?.value || "";
-      const confirmPass = document.getElementById("otpConfirmPassword")?.value || "";
-      const summary = document.getElementById("forgotSummary");
-      const savedOtp = readStore(KEYS.OTP_RESET, null);
-
-      const errs = [];
-      if (!/^\d{6}$/.test(codeInput) || !savedOtp || savedOtp.code !== codeInput || Date.now() > Number(savedOtp.expiresAt || 0)) {
-        errs.push(t("otpCodeErr"));
-      }
-      if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(newPass)) {
-        errs.push(t("regPassErr"));
-      }
-      if (newPass !== confirmPass) {
-        errs.push(t("regConfirmErr"));
-      }
-
-      if (errs.length) {
-        if (summary) {
-          summary.innerHTML = errs.map(e => `<div>• ${escapeHtml(e)}</div>`).join("");
-          summary.classList.remove("d-none");
-        }
-        return;
-      }
-
-      const users = readStore(KEYS.USERS, []);
-      const idx = users.findIndex(u =>
-        String(u.email || "").toLowerCase() === savedOtp.identifier ||
-        String(u.phone || "").trim() === savedOtp.identifier
-      );
-      if (idx !== -1) {
-        users[idx].passwordHash = hashPasswordSimple(newPass);
-        writeStore(KEYS.USERS, users);
-      }
-      removeStore(KEYS.OTP_RESET);
-      notify(t("otpResetSuccess"));
-      closeForgotPasswordFlow();
-    }
-
     function bindAuthForms() {
       const loginForm = document.getElementById("loginForm");
       const registerForm = document.getElementById("registerForm");
@@ -1943,7 +1838,11 @@
             if (el) { el.innerHTML = ""; el.classList.add("d-none"); }
           });
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier) || password.length < 8) {
+            const invalidIds = [];
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) invalidIds.push("loginEmail");
+            if (password.length < 8) invalidIds.push("loginPassword");
             if (summary) { summary.textContent = "سجّل الدخول بالبريد الإلكتروني وكلمة المرور الصحيحة."; summary.classList.remove("d-none"); }
+            triggerFieldShake(invalidIds, "loginSummary");
             return;
           }
           const submit = loginForm.querySelector('[type="submit"]');
@@ -1959,6 +1858,7 @@
             notify(t("loginSuccess"));
           } catch (err) {
             if (summary) { summary.textContent = err.message || "تعذر تسجيل الدخول. راجع البريد وكلمة المرور."; summary.classList.remove("d-none"); }
+            triggerFieldShake(["loginEmail", "loginPassword"], "loginSummary");
           } finally { if (submit) submit.disabled = false; }
         });
       }
@@ -1974,13 +1874,15 @@
           const confirm = document.getElementById("regConfirmPassword")?.value || "";
           const summary = document.getElementById("registerSummary");
           const errs = [];
-          if (name.length < 2) errs.push(t("regNameErr"));
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.push(t("regEmailErr"));
-          if (!/^01[0125]\d{8}$/.test(phone)) errs.push(t("regPhoneErr"));
-          if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password)) errs.push(t("regPassErr"));
-          if (password !== confirm) errs.push(t("regConfirmErr"));
+          const invalidIds = [];
+          if (name.length < 2) { errs.push(t("regNameErr")); invalidIds.push("regName"); }
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errs.push(t("regEmailErr")); invalidIds.push("regEmail"); }
+          if (!/^01[0125]\d{8}$/.test(phone)) { errs.push(t("regPhoneErr")); invalidIds.push("regPhone"); }
+          if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password)) { errs.push(t("regPassErr")); invalidIds.push("regPassword"); }
+          if (password !== confirm) { errs.push(t("regConfirmErr")); invalidIds.push("regConfirmPassword"); }
           if (errs.length) {
             if (summary) { summary.innerHTML = errs.map(m => `<div>• ${escapeHtml(m)}</div>`).join(""); summary.classList.remove("d-none"); }
+            triggerFieldShake(invalidIds, "registerSummary");
             return;
           }
           summary?.classList.add("d-none");
@@ -2005,6 +1907,7 @@
             }
           } catch (err) {
             if (summary) { summary.textContent = err.message || "تعذر إنشاء الحساب."; summary.classList.remove("d-none"); }
+            triggerFieldShake(["regEmail"], "registerSummary");
           } finally { if (submit) submit.disabled = false; }
         });
       }
@@ -2044,6 +1947,67 @@
       const el = document.getElementById(id);
       if (!el) return;
       el.classList.remove("show");
+    }
+
+    /**
+     * Triggers a re-triggerable shake animation and invalid styling on form controls.
+     */
+    function triggerFieldShake(elementsOrIds, summaryId = "") {
+      const rawList = Array.isArray(elementsOrIds) ? elementsOrIds : [elementsOrIds];
+      const targets = rawList
+        .map(item => (typeof item === "string" ? document.getElementById(item) : item))
+        .filter(Boolean);
+
+      let firstFocused = false;
+      targets.forEach(el => {
+        el.classList.add("is-invalid");
+        el.classList.remove("sq-shake");
+        void el.offsetWidth;
+        el.classList.add("sq-shake");
+
+        if (!firstFocused && typeof el.focus === "function" && el.type !== "file") {
+          try { el.focus({ preventScroll: false }); } catch { el.focus(); }
+          firstFocused = true;
+        }
+
+        const cleanup = () => {
+          el.classList.remove("sq-shake");
+          el.removeEventListener("animationend", cleanup);
+        };
+        el.addEventListener("animationend", cleanup, { once: true });
+        window.setTimeout(cleanup, 460);
+      });
+
+      if (summaryId) {
+        const summaryEl = document.getElementById(summaryId);
+        if (summaryEl && !summaryEl.classList.contains("d-none")) {
+          summaryEl.classList.remove("sq-shake");
+          void summaryEl.offsetWidth;
+          summaryEl.classList.add("sq-shake");
+          const cleanupSummary = () => {
+            summaryEl.classList.remove("sq-shake");
+            summaryEl.removeEventListener("animationend", cleanupSummary);
+          };
+          summaryEl.addEventListener("animationend", cleanupSummary, { once: true });
+          window.setTimeout(cleanupSummary, 460);
+        }
+      }
+    }
+
+    function bindInvalidStateAutoClear() {
+      if (document.body.dataset.invalidClearBound === "1") return;
+      document.body.dataset.invalidClearBound = "1";
+
+      const clearOnEdit = event => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) return;
+        if (target.matches("input, select, textarea")) {
+          target.classList.remove("is-invalid", "sq-shake");
+        }
+      };
+
+      document.addEventListener("input", clearOnEdit, true);
+      document.addEventListener("change", clearOnEdit, true);
     }
 
     function isAuthenticatedUser() {
@@ -2193,6 +2157,7 @@
       const inp = document.getElementById("settingsNameInput");
       const newName = (inp?.value || "").trim();
       if (newName.length < 2) {
+        triggerFieldShake(["settingsNameInput"], "settingsSummary");
         notify(t("invalidNameErr"), "error");
         return;
       }
@@ -2364,11 +2329,6 @@
         if (el) el.textContent = text;
       };
 
-      const setHtml = (selector, html) => {
-        const el = document.querySelector(selector);
-        if (el) el.innerHTML = html;
-      };
-
       // ترجمة قوائم المحافظات (27 محافظة)
       const govEnMap = {
         "القاهرة": "Cairo", "الجيزة": "Giza", "الإسكندرية": "Alexandria", "الدقهلية": "Dakahlia",
@@ -2401,10 +2361,6 @@
       setText("#loginForm button[onclick='createQuickAccount()']", isEn ? "Quick Account" : "إنشاء حساب سريع");
       setText("#registerForm button[type='submit']", isEn ? "Create Account & Enter" : "إنشاء الحساب والدخول");
       setText("#loginForm label:first-of-type", isEn ? "Email or Phone Number" : "البريد الإلكتروني أو رقم الهاتف");
-      setText("#loginForm button[onclick='openForgotPasswordFlow()']", isEn ? "Forgot password?" : "هل نسيت كلمة المرور؟");
-      setText("#forgotPasswordPanel .fw-black", isEn ? "Password Reset (OTP)" : "استعادة كلمة المرور (OTP)");
-      setText("#sendOtpBtn", isEn ? "Send OTP Code" : "إرسال رمز التحقق (OTP)");
-      setText("#verifyOtpBtn", isEn ? "Verify & Reset Password" : "تأكيد وتغيير كلمة المرور");
 
       const regLabels = document.querySelectorAll("#registerForm label");
       if (regLabels.length >= 5) {
@@ -2413,13 +2369,6 @@
         regLabels[2].textContent = isEn ? "Egyptian Phone Number" : "رقم الهاتف المصري";
         regLabels[3].textContent = isEn ? "Password" : "كلمة المرور";
         regLabels[4].textContent = isEn ? "Confirm Password" : "تأكيد كلمة المرور";
-      }
-
-      const otpStep2Inputs = document.querySelectorAll("#otpStep2 input");
-      if (otpStep2Inputs.length >= 3) {
-        otpStep2Inputs[0].placeholder = isEn ? "6-digit OTP code" : "رمز التحقق 6 أرقام";
-        otpStep2Inputs[1].placeholder = isEn ? "New password" : "كلمة المرور الجديدة";
-        otpStep2Inputs[2].placeholder = isEn ? "Confirm password" : "تأكيد كلمة المرور";
       }
 
       const setPh = (id, key) => {
@@ -3007,8 +2956,17 @@
       const floor = (document.getElementById("addrFloor")?.value || "").trim();
       const unit = (document.getElementById("addrUnit")?.value || "").trim();
       const summary = document.getElementById("checkoutSummary");
-      if (!gov || !city || !street || !building || !floor || !unit) {
+      const invalidIds = [];
+      if (!gov) invalidIds.push("addrGov");
+      if (!city) invalidIds.push("addrCity");
+      if (!street) invalidIds.push("addrStreet");
+      if (!building) invalidIds.push("addrBuilding");
+      if (!floor) invalidIds.push("addrFloor");
+      if (!unit) invalidIds.push("addrUnit");
+
+      if (invalidIds.length) {
         if (summary) { summary.textContent = t("addressErr"); summary.classList.remove("d-none"); }
+        triggerFieldShake(invalidIds, "checkoutSummary");
         return;
       }
       summary?.classList.add("d-none");
@@ -3065,11 +3023,17 @@
       const sender = (document.getElementById("vfSenderPhone")?.value || "").trim();
       const confirmed = Boolean(document.getElementById("vfConfirmCheck")?.checked);
       const summary = document.getElementById("checkoutSummary");
-      if (!sender || !confirmed || !vfReceiptDataUrl) {
+      const invalidIds = [];
+      if (!sender) invalidIds.push("vfSenderPhone");
+      if (!vfReceiptDataUrl) invalidIds.push("vfReceiptFile");
+      if (!confirmed) invalidIds.push("vfConfirmCheck");
+
+      if (invalidIds.length) {
         if (summary) {
           summary.textContent = t("paymentErr");
           summary.classList.remove("d-none");
         }
+        triggerFieldShake(invalidIds, "checkoutSummary");
         return;
       }
       summary?.classList.add("d-none");
@@ -3439,6 +3403,7 @@
           err.textContent = t("rxRequiredErr");
           err.classList.remove("d-none");
         }
+        triggerFieldShake(["rxFileInput"], "prescriptionError");
         notify(t("rxRequiredErr"), "error");
         return;
       }
@@ -3685,16 +3650,18 @@
       const errEl = document.getElementById("jobApplyError");
 
       const errs = [];
-      if (name.length < 2) errs.push(t("jobErrName"));
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errs.push(t("jobErrEmail"));
-      if (!/^01[0125]\d{8}$/.test(phone)) errs.push(t("jobErrPhone"));
-      if (why.length < 6) errs.push(t("jobErrWhy"));
+      const invalidIds = [];
+      if (name.length < 2) { errs.push(t("jobErrName")); invalidIds.push("jobNameInput"); }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errs.push(t("jobErrEmail")); invalidIds.push("jobEmailInput"); }
+      if (!/^01[0125]\d{8}$/.test(phone)) { errs.push(t("jobErrPhone")); invalidIds.push("jobPhoneInput"); }
+      if (why.length < 6) { errs.push(t("jobErrWhy")); invalidIds.push("jobWhyInput"); }
 
       if (errs.length) {
         if (errEl) {
           errEl.innerHTML = errs.map(m => `<div>• ${escapeHtml(m)}</div>`).join("");
           errEl.classList.remove("d-none");
         }
+        triggerFieldShake(invalidIds, "jobApplyError");
         return;
       }
       errEl?.classList.add("d-none");
@@ -3740,6 +3707,7 @@
       const inp = document.getElementById("zoomContactPhoneInput");
       const val = (inp?.value || "").trim();
       if (!/^01[0125]\d{8}$/.test(val)) {
+        triggerFieldShake(["zoomContactPhoneInput"]);
         notify(t("zoomPhoneErr"), "error");
         return;
       }
@@ -3786,6 +3754,7 @@
     (async function init() {
       hydrateStoresFromIndexedDb().then(() => updateOrdersBadges());
       initSkyBackdrop3D();
+      bindInvalidStateAutoClear();
       setThemeMode(readStore(KEYS.THEME, "day"));
       setAccentColor(readStore(KEYS.ACCENT, "emerald"));
       applyPageLanguage(readStore(KEYS.LANG, "ar"));
