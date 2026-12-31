@@ -514,7 +514,7 @@
 
     <main class="container-fluid px-3 px-md-4 py-4">
       <div class="row g-3 mb-4">
-        <div class="col-12 col-lg-8">
+        <div class="col-12">
           <div class="sq-card p-3 p-md-4 h-100 d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
               <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -529,21 +529,6 @@
             <div class="d-flex flex-wrap gap-2">
               <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="addBundle('fever')">باقة خافض الحرارة</button>
               <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="addBundle('immunity')">باقة المناعة</button>
-            </div>
-          </div>
-        </div>
-        <div class="col-12 col-lg-4">
-          <div class="sq-card p-3 p-md-4 h-100 d-flex flex-column justify-content-center">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="fw-bold small text-muted-theme">رقم التحويل النشط (فودافون كاش / إنستا باي)</span>
-              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2" onclick="copyActiveVf()">نسخ</button>
-            </div>
-            <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
-              <div class="fw-black fs-4 text-accent" dir="ltr">01067768235</div>
-              <div class="d-flex gap-1">
-                <span class="badge rounded-pill px-2 py-1" style="background:#e60000;color:#fff;">VF Cash</span>
-                <span class="badge rounded-pill px-2 py-1" style="background:#4f46e5;color:#fff;">InstaPay</span>
-              </div>
             </div>
           </div>
         </div>
@@ -728,7 +713,7 @@
       </div>
       <div id="checkoutStep2" class="vstack gap-3 d-none sq-step-reveal">
         <div id="checkoutStep2Heading" class="fw-black small text-accent">الخطوة 2: التحويل عبر فودافون كاش</div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap gap-2">
           <button id="payMethodVfBtn" type="button" class="unit-choice-card active d-flex align-items-center justify-content-center gap-2 fw-bold" onclick="selectPaymentMethod('vf')">
             <span class="badge rounded-pill px-2 py-1" style="background:#e60000;color:#fff;"><i class="bi bi-wallet2 me-1"></i> VF Cash</span>
             <span>فودافون كاش</span>
@@ -737,48 +722,66 @@
             <span class="badge rounded-pill px-2 py-1" style="background:#4f46e5;color:#fff;"><i class="bi bi-lightning-charge-fill me-1"></i> InstaPay</span>
             <span>إنستا باي</span>
           </button>
+          <button id="payMethodCodBtn" type="button" class="unit-choice-card d-flex align-items-center justify-content-center gap-2 fw-bold" onclick="selectPaymentMethod('cod')">
+            <span class="badge rounded-pill px-2 py-1" style="background:var(--accent);color:#fff;"><i class="bi bi-cash-coin me-1"></i> COD</span>
+            <span>دفع عند الاستلام</span>
+          </button>
         </div>
-        <div class="p-3 rounded-4 border d-flex flex-wrap align-items-center justify-content-between gap-2" style="background:var(--surface-2);">
-          <div class="d-flex align-items-center gap-2">
-            <span id="payMethodBadge" class="badge rounded-pill px-3 py-2 fw-black" style="background:#e60000;color:#fff;">
-              <i class="bi bi-wallet2 me-1"></i> Vodafone Cash
-            </span>
-            <div>
-              <div class="small text-muted-theme">حوّل المبلغ إلى الرقم الرسمي (فودافون كاش أو إنستا باي)</div>
-              <strong dir="ltr" class="fs-6">01067768235</strong>
-            </div>
-          </div>
-          <div class="text-end">
-            <div class="small text-muted-theme">المطلوب (تقديري لحين مراجعة الصيدلي)</div>
-            <span id="vfAmountText" class="fw-black text-accent fs-5">0 ج.م</span>
-          </div>
-        </div>
-        <div class="row g-2">
-          <div class="col-12 col-md-6">
-            <label for="vfSenderPhone" class="form-label small fw-bold mb-1">رقم المحفظة المحوّل منها</label>
-            <input id="vfSenderPhone" type="tel" class="form-control rounded-3" placeholder="010xxxxxxxx" />
-            <div id="vfSenderError" class="field-error-msg d-none"></div>
-          </div>
-          <div class="col-12 col-md-6">
-            <label for="vfRefNumber" class="form-label small fw-bold mb-1">الرقم المرجعي للتحويل (اختياري)</label>
-            <input id="vfRefNumber" type="text" class="form-control rounded-3" placeholder="مثال: TX-984321" />
-          </div>
-        </div>
-        <div>
-          <label for="vfReceiptFile" class="form-label small fw-bold mb-1">صورة إثبات التحويل (إسكرين شوت - إجباري)</label>
-          <input id="vfReceiptFile" type="file" accept="image/*" class="form-control rounded-3" onchange="handleVfReceiptPreview(this)" />
-          <div id="vfReceiptError" class="field-error-msg d-none"></div>
-          <div id="vfReceiptPreviewWrap" class="d-none mt-2 p-2 rounded-3 border d-flex align-items-center justify-content-between gap-2" style="background:var(--surface-2);">
+        <div id="transferDetailsSection" class="vstack gap-3">
+          <div class="p-3 rounded-4 border d-flex flex-wrap align-items-center justify-content-between gap-2" style="background:var(--surface-2);">
             <div class="d-flex align-items-center gap-2">
-              <img id="vfReceiptThumb" src="https://placehold.co/64x64/e60000/ffffff?text=VF" onerror="this.onerror=null;this.src='https://placehold.co/64x64/e60000/ffffff?text=VF'" alt="إيصال التحويل" class="rounded-2" style="width:48px;height:48px;object-fit:cover;" />
-              <small id="vfReceiptName" class="fw-bold text-truncate" style="max-width:220px;"></small>
+              <span id="payMethodBadge" class="badge rounded-pill px-3 py-2 fw-black" style="background:#e60000;color:#fff;">
+                <i class="bi bi-wallet2 me-1"></i> Vodafone Cash
+              </span>
+              <div>
+                <div class="small text-muted-theme">حوّل المبلغ إلى الرقم الرسمي (فودافون كاش أو إنستا باي)</div>
+                <div class="d-flex align-items-center gap-2">
+                  <strong dir="ltr" class="fs-6">01067768235</strong>
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2" onclick="copyActiveVf()">نسخ</button>
+                </div>
+              </div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" onclick="clearVfReceipt()">إزالة</button>
+            <div class="text-end">
+              <div class="small text-muted-theme">المطلوب (تقديري لحين مراجعة الصيدلي)</div>
+              <span id="vfAmountText" class="fw-black text-accent fs-5">0 ج.م</span>
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-12 col-md-6">
+              <label for="vfSenderPhone" class="form-label small fw-bold mb-1">رقم المحفظة المحوّل منها</label>
+              <input id="vfSenderPhone" type="tel" class="form-control rounded-3" placeholder="010xxxxxxxx" />
+              <div id="vfSenderError" class="field-error-msg d-none"></div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label for="vfRefNumber" class="form-label small fw-bold mb-1">الرقم المرجعي للتحويل (اختياري)</label>
+              <input id="vfRefNumber" type="text" class="form-control rounded-3" placeholder="مثال: TX-984321" />
+            </div>
+          </div>
+          <div>
+            <label for="vfReceiptFile" class="form-label small fw-bold mb-1">صورة إثبات التحويل (إسكرين شوت - إجباري)</label>
+            <input id="vfReceiptFile" type="file" accept="image/*" class="form-control rounded-3" onchange="handleVfReceiptPreview(this)" />
+            <div id="vfReceiptError" class="field-error-msg d-none"></div>
+            <div id="vfReceiptPreviewWrap" class="d-none mt-2 p-2 rounded-3 border d-flex align-items-center justify-content-between gap-2" style="background:var(--surface-2);">
+              <div class="d-flex align-items-center gap-2">
+                <img id="vfReceiptThumb" src="https://placehold.co/64x64/e60000/ffffff?text=VF" onerror="this.onerror=null;this.src='https://placehold.co/64x64/e60000/ffffff?text=VF'" alt="إيصال التحويل" class="rounded-2" style="width:48px;height:48px;object-fit:cover;" />
+                <small id="vfReceiptName" class="fw-bold text-truncate" style="max-width:220px;"></small>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" onclick="clearVfReceipt()">إزالة</button>
+            </div>
+          </div>
+        </div>
+        <div id="codNoticeBox" class="p-3 rounded-4 border d-none" style="background:var(--surface-2);">
+          <div class="d-flex align-items-start gap-2">
+            <i class="bi bi-cash-stack fs-4 text-accent flex-shrink-0"></i>
+            <div>
+              <div class="fw-black mb-1">الدفع نقداً عند الاستلام (Cash on Delivery)</div>
+              <div class="small text-muted-theme">سيتم تحصيل قيمة الطلب نقداً من المندوب عند وصول الشحنة إلى باب منزلك أو مكتبك، ولا يُطلب أي تحويل مسبق أو صورة إيصال. الإجمالي التقديري يشمل 35 ج.م رسوم توصيل لحين مراجعة الصيدلي.</div>
+            </div>
           </div>
         </div>
         <div class="form-check">
           <input id="vfConfirmCheck" type="checkbox" class="form-check-input" />
-          <label for="vfConfirmCheck" class="form-check-label small fw-bold">أؤكد إتمام التحويل</label>
+          <label id="vfConfirmLabel" for="vfConfirmCheck" class="form-check-label small fw-bold">أؤكد إتمام التحويل</label>
           <div id="vfConfirmError" class="field-error-msg d-none"></div>
         </div>
         <div class="d-flex justify-content-between gap-2">
@@ -1431,6 +1434,9 @@
       realtimeNewAiReview: "وصل تقييم AI جديد ({stars}/5)",
       step2Vf: "الخطوة 2: التحويل عبر فودافون كاش",
       step2Insta: "الخطوة 2: التحويل عبر إنستا باي",
+      step2Cod: "الخطوة 2: الدفع نقداً عند الاستلام",
+      confirmTransferLabel: "أؤكد إتمام التحويل",
+      confirmCodLabel: "أؤكد رغبتي في الدفع عند الاستلام",
       dupEmailMsg: "هذا البريد الإلكتروني مسجّل بالفعل. انتقل إلى تسجيل الدخول أو استخدم بريداً آخر.",
       invalidCredsMsg: "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
       emailNotConfirmedMsg: "يرجى تأكيد بريدك الإلكتروني أولاً من الرسالة المرسلة إليك.",
@@ -1738,9 +1744,6 @@
       return Array.from(byId.values()).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
     }
 
-    /**
-     * Fix (2): Scope orders sync by owner_email for non-receivers and merge safely.
-     */
     async function syncOrdersFromSupabase() {
       const client = window.saqrSupabase;
       const session = readStore(KEYS.SESSION, null);
@@ -1768,9 +1771,6 @@
       }
     }
 
-    /**
-     * Fix (2): Restrict ai_reviews sync strictly to allowed receiver emails.
-     */
     async function syncAiReviewsFromSupabase() {
       const client = window.saqrSupabase;
       if (!client || !isAuthenticatedUser() || isQuickAccountSession() || !isAllowedReceiverSession()) {
@@ -2195,9 +2195,6 @@
       return matches.length ? matches[0].category : "";
     }
 
-    /**
-     * يحدد هل يجب إرفاق كروت الأدوية أم الاكتفاء بالحوار والأسئلة التوضيحية أولاً.
-     */
     function shouldAttachMedicineCards(query, history = [], matches = []) {
       if (!matches.length) return false;
       const q = String(query || "").trim().toLowerCase();
@@ -2372,70 +2369,6 @@
       return null;
     }
 
-    async function invokeSaqrAiEdgeFunction(history, allowRecommendations = false, catalogContext = []) {
-      const client = window.saqrSupabase;
-      const endpointUrl = "https://usvhztocedznjphnqidq.supabase.co/functions/v1/hyper-endpoint";
-      const anonKey =
-        client?.supabaseKey ||
-        client?.auth?.headers?.apikey ||
-        (typeof SAQR_SUPABASE_ANON_KEY === "string" ? SAQR_SUPABASE_ANON_KEY : "");
-
-      const controller = new AbortController();
-      const timerId = window.setTimeout(() => controller.abort(), 15000);
-
-      try {
-        const compactCatalog = allowRecommendations
-          ? catalogContext.map(item => ({ id: item.id, name: item.name, category: item.category, type: item.type, price: item.price }))
-          : [];
-
-        const headers = { "Content-Type": "application/json" };
-        if (anonKey) {
-          headers.apikey = anonKey;
-          headers.Authorization = `Bearer ${anonKey}`;
-        }
-
-        const res = await fetch(endpointUrl, {
-          method: "POST",
-          signal: controller.signal,
-          headers,
-          body: JSON.stringify({
-            messages: (history || []).slice(-10),
-            systemPrompt: buildAiSystemPrompt(),
-            allowRecommendations,
-            catalogContext: compactCatalog
-          })
-        });
-
-        window.clearTimeout(timerId);
-
-        const rawText = await res.text();
-        let data = {};
-        try {
-          data = rawText ? JSON.parse(rawText) : {};
-        } catch {
-          data = {};
-        }
-
-        if (!res.ok) {
-          const errMsg = data?.error || data?.message || rawText || "فشل الرد من الدالة";
-          notify(`فشل اتصال AI (${res.status}): ${String(errMsg).slice(0, 160)}`, "error");
-          return null;
-        }
-
-        const reply = data?.reply ?? data?.text ?? data?.message ?? "";
-        if (!String(reply).trim()) {
-          notify("دالة hyper-endpoint رجعت رداً فارغاً؛ راجع الكود أو Logs.", "error");
-          return null;
-        }
-        return String(reply);
-      } catch (err) {
-        window.clearTimeout(timerId);
-        const msg = err?.name === "AbortError" ? "انتهت المهلة (15s)" : (err?.message || "تعذر الوصول للرابط");
-        notify(`فشل اتصال AI: ${msg}`, "error");
-        return null;
-      }
-    }
-
     function formatMarkdownLite(rawText) {
       return escapeHtml(String(rawText || ""))
         .replace(/`([^`\n]+)`/g, "<code>$1</code>")
@@ -2472,7 +2405,7 @@
               const actionBtn = item.type === "Rx"
                 ? `<button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" onclick="openPrescriptionModal()"><i class="bi bi-cloud-arrow-up me-1"></i>ارفع روشتة</button>`
                 : `<button type="button" class="btn btn-sm btn-accent rounded-pill px-3 fw-bold" onclick="addToCart('${escapeHtml(item.id)}')"><i class="bi bi-bag-plus me-1"></i>أضف للسلة</button>`;
-              return `<div class="sq-ai-med-card" role="button" tabindex="0" onclick="if(!event.target.closest('button')){openOrderDetailsModal || addToCart('${escapeHtml(item.id)}');}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();addToCart('${escapeHtml(item.id)}');}"><div class="d-flex align-items-center gap-2"><span class="sq-ai-med-thumb">${buildMedicineSvgThumb(item)}</span><div><div class="fw-black small">${escapeHtml(item.name)} <span class="badge rounded-pill" style="background:var(--accent-soft);color:var(--accent);font-size:0.68rem;">${escapeHtml(item.id)}</span></div><div class="text-muted-theme" style="font-size:0.76rem;">${escapeHtml(item.category)} • <strong>${item.price} ${escapeHtml(cur)}</strong> <span class="text-muted-theme">(${escapeHtml(ESTIMATED_PRICE_LABEL)})</span></div></div></div>${actionBtn}</div>`;
+              return `<div class="sq-ai-med-card" role="button" tabindex="0" onclick="if(!event.target.closest('button')){addToCart('${escapeHtml(item.id)}');}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();addToCart('${escapeHtml(item.id)}');}"><div class="d-flex align-items-center gap-2"><span class="sq-ai-med-thumb">${buildMedicineSvgThumb(item)}</span><div><div class="fw-black small">${escapeHtml(item.name)} <span class="badge rounded-pill" style="background:var(--accent-soft);color:var(--accent);font-size:0.68rem;">${escapeHtml(item.id)}</span></div><div class="text-muted-theme" style="font-size:0.76rem;">${escapeHtml(item.category)} • <strong>${item.price} ${escapeHtml(cur)}</strong> <span class="text-muted-theme">(${escapeHtml(ESTIMATED_PRICE_LABEL)})</span></div></div></div>${actionBtn}</div>`;
             }).join("")
           : "";
         return `<div class="sq-ai-msg-row ${isUser ? "user" : "bot"}"><span class="sq-ai-avatar">${isUser ? '<i class="bi bi-person-fill"></i>' : '<i class="bi bi-robot"></i>'}</span><div style="max-width:86%;"><div class="sq-ai-sender">${escapeHtml(isUser ? customerName : botName)} ${copyBtn}</div><div class="sq-ai-msg ${isUser ? "user" : "bot"}"><div>${formatMarkdownLite(msg.text)}</div>${cardsHtml}</div></div></div>`;
@@ -2484,9 +2417,6 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    /**
-     * Fix (4): Decoupled submitAiQuery(text) from handleAiFormSubmit(e).
-     */
     async function submitAiQuery(rawQuery) {
       if (!guardRealAccount(t("actionAiChat"), "", { isAi: true })) return;
       if (isAiTyping) { notify(t("aiBusy"), "error"); return; }
@@ -3078,11 +3008,30 @@
     }
 
     function selectPaymentMethod(method) {
-      activePaymentMethod = method === "instapay" ? "instapay" : "vf";
+      activePaymentMethod = method === "instapay" ? "instapay" : (method === "cod" ? "cod" : "vf");
       document.getElementById("payMethodVfBtn")?.classList.toggle("active", activePaymentMethod === "vf");
       document.getElementById("payMethodInstaBtn")?.classList.toggle("active", activePaymentMethod === "instapay");
+      document.getElementById("payMethodCodBtn")?.classList.toggle("active", activePaymentMethod === "cod");
       const heading = document.getElementById("checkoutStep2Heading");
-      if (heading) heading.textContent = activePaymentMethod === "instapay" ? t("step2Insta") : t("step2Vf");
+      const transferSection = document.getElementById("transferDetailsSection");
+      const codNoticeBox = document.getElementById("codNoticeBox");
+      const confirmLabel = document.getElementById("vfConfirmLabel");
+      const isCod = activePaymentMethod === "cod";
+
+      if (heading) {
+        heading.textContent = isCod ? t("step2Cod") : (activePaymentMethod === "instapay" ? t("step2Insta") : t("step2Vf"));
+      }
+      transferSection?.classList.toggle("d-none", isCod);
+      codNoticeBox?.classList.toggle("d-none", !isCod);
+      if (confirmLabel) confirmLabel.textContent = isCod ? t("confirmCodLabel") : t("confirmTransferLabel");
+
+      clearValidationErrors("checkoutSummary", {
+        vfSenderPhone: "vfSenderError",
+        vfReceiptFile: "vfReceiptError",
+        vfConfirmCheck: "vfConfirmError"
+      });
+      if (isCod) clearVfReceipt();
+
       const badge = document.getElementById("payMethodBadge");
       if (badge) {
         badge.style.background = activePaymentMethod === "instapay" ? "#4f46e5" : "#e60000";
@@ -3090,9 +3039,6 @@
       }
     }
 
-    /**
-     * Fix (3): Promise-based readFileAsDataUrl() with generation guard to prevent race conditions.
-     */
     let vfReceiptReadGen = 0;
     async function handleVfReceiptPreview(input) {
       const file = input?.files?.[0];
@@ -3138,28 +3084,32 @@
       if (isSubmittingOrder || !guardRealAccount(t("actionCheckout"), "checkoutSummary", { isCheckout: true })) return;
       const cart = readStore(KEYS.CART, []);
       if (!cart.length) { notify(t("cartEmptyErr"), "error"); return; }
-      const sender = (document.getElementById("vfSenderPhone")?.value || "").trim();
+      const isCod = activePaymentMethod === "cod";
+      const sender = isCod ? "" : (document.getElementById("vfSenderPhone")?.value || "").trim();
       const confirmed = Boolean(document.getElementById("vfConfirmCheck")?.checked);
       const fieldMap = { vfSenderPhone: "vfSenderError", vfReceiptFile: "vfReceiptError", vfConfirmCheck: "vfConfirmError" };
       clearValidationErrors("checkoutSummary", fieldMap);
       const errs = [];
-      if (!sender || !/^01[0125]\d{8}$/.test(sender)) errs.push({ fieldId: "vfSenderPhone", message: "رقم المحفظة يجب أن يكون 11 رقماً مصرياً." });
-      if (!vfReceiptDataUrl && !vfReceiptFileObj) errs.push({ fieldId: "vfReceiptFile", message: "صورة إثبات التحويل مطلوبة." });
-      else if (vfReceiptFileObj) { const v = validateImageFile(vfReceiptFileObj); if (!v.ok) errs.push({ fieldId: "vfReceiptFile", message: v.message }); }
-      if (!confirmed) errs.push({ fieldId: "vfConfirmCheck", message: "يجب تأكيد إتمام التحويل." });
+      if (!isCod) {
+        if (!sender || !/^01[0125]\d{8}$/.test(sender)) errs.push({ fieldId: "vfSenderPhone", message: "رقم المحفظة يجب أن يكون 11 رقماً مصرياً." });
+        if (!vfReceiptDataUrl && !vfReceiptFileObj) errs.push({ fieldId: "vfReceiptFile", message: "صورة إثبات التحويل مطلوبة." });
+        else if (vfReceiptFileObj) { const v = validateImageFile(vfReceiptFileObj); if (!v.ok) errs.push({ fieldId: "vfReceiptFile", message: v.message }); }
+      }
+      if (!confirmed) errs.push({ fieldId: "vfConfirmCheck", message: isCod ? "يجب تأكيد رغبتك في الدفع عند الاستلام." : "يجب تأكيد إتمام التحويل." });
       if (errs.length) { showValidationErrors("checkoutSummary", errs, fieldMap); return; }
 
       isSubmittingOrder = true;
       const btn = document.getElementById("checkoutConfirmBtn");
       if (btn) btn.disabled = true;
       try {
-        const fallbackDataUrl = vfReceiptDataUrl || (vfReceiptFileObj ? await readFileAsDataUrl(vfReceiptFileObj) : "");
-        const receiptUrl = await uploadImageToSaqrStorage(vfReceiptFileObj, "receipts", fallbackDataUrl);
+        const fallbackDataUrl = isCod ? "" : (vfReceiptDataUrl || (vfReceiptFileObj ? await readFileAsDataUrl(vfReceiptFileObj) : ""));
+        const receiptUrl = isCod ? "" : await uploadImageToSaqrStorage(vfReceiptFileObj, "receipts", fallbackDataUrl);
         const total = cart.reduce((s, c) => s + c.price * c.qty, 0) + 35;
         const session = readStore(KEYS.SESSION, null) || {};
         const settings = readStore(KEYS.SETTINGS, {});
         const nowIso = new Date().toISOString();
         const orderId = generateUniqueId("ORD");
+        const methodLabel = isCod ? "Cash on Delivery" : (activePaymentMethod === "instapay" ? "InstaPay" : "Vodafone Cash");
         const order = {
           id: orderId,
           date: new Date(nowIso).toLocaleString("ar-EG"),
@@ -3170,11 +3120,11 @@
           ownerPhone: (session.phone || "").trim(),
           items: cart,
           total,
-          method: activePaymentMethod === "instapay" ? "InstaPay" : "Vodafone Cash",
+          method: methodLabel,
           senderPhone: sender,
-          refNumber: (document.getElementById("vfRefNumber")?.value || "").trim(),
+          refNumber: isCod ? "" : (document.getElementById("vfRefNumber")?.value || "").trim(),
           receiptDataUrl: receiptUrl,
-          receiptName: vfReceiptName,
+          receiptName: isCod ? "" : vfReceiptName,
           address: {
             gov: document.getElementById("addrGov")?.value || "",
             city: (document.getElementById("addrCity")?.value || "").trim(),
@@ -3369,9 +3319,6 @@
       openModal("imageLightboxModal");
     }
 
-    /**
-     * Fix (1): Rollback local order status & UI when Supabase update fails or returns no rows.
-     */
     async function updateOrderStatus(orderId, status) {
       if (!isAllowedReceiverSession()) { showAccessDeniedCenterModal(); return; }
       if (!ALLOWED_ORDER_STATUSES.includes(status)) return;
@@ -3453,9 +3400,6 @@
       openModal("prescriptionModal");
     }
 
-    /**
-     * Fix (3): Promise-based readFileAsDataUrl() with generation guard for prescriptions.
-     */
     let rxReadGen = 0;
     async function handleRxFilePreview(input) {
       const file = input?.files?.[0];
@@ -3507,10 +3451,7 @@
       }
       if (rxFileObj) {
         const v = validateImageFile(rxFileObj);
-        if (!v.ok) {
-          showValidationErrors("prescriptionError", [{ fieldId: "rxFileInput", message: v.message }], fieldMap);
-          return;
-        }
+        if (!v.ok) { showValidationErrors("prescriptionError", [{ fieldId: "rxFileInput", message: v.message }], fieldMap); return; }
       }
       isSubmittingRx = true;
       const btn = document.getElementById("rxSubmitBtn");
@@ -3522,18 +3463,21 @@
         const session = readStore(KEYS.SESSION, null) || {};
         const settings = readStore(KEYS.SETTINGS, {});
         const nowIso = new Date().toISOString();
-        const rxId = generateUniqueId("RX");
-        const order = {
-          id: rxId,
+        const orderId = generateUniqueId("RX");
+        const rxOrder = {
+          id: orderId,
           date: new Date(nowIso).toLocaleString("ar-EG"),
           createdAt: nowIso,
           userId: session.id || "",
           ownerId: session.id || "",
           ownerEmail: (session.email || "").trim().toLowerCase(),
           ownerPhone: (session.phone || "").trim(),
-          items: [{ id: "RX-ITEM", name: notes || "طلب دواء بروشتة", price: 0, qty: 1 }],
-          total: 35,
+          items: [{ id: "RX-REQ", name: notes ? `طلب روشتة: ${notes}` : "طلب روشتة طبية", price: 0, qty: 1 }],
+          total: 0,
           method: "Prescription Request",
+          senderPhone: "",
+          refNumber: "",
+          receiptDataUrl: "",
           prescriptionDataUrl: rxUrl,
           prescriptionName: rxFileName,
           prescriptionNotes: notes,
@@ -3542,23 +3486,24 @@
           status: "قيد المراجعة"
         };
         const orders = readStore(KEYS.ORDERS, []);
-        orders.unshift(order);
+        orders.unshift(rxOrder);
         writeStore(KEYS.ORDERS, orders);
 
         let cloudSaved = false, dbReason = "";
         try {
           await insertWithSchemaRetry("orders", {
-            id: order.id, created_at: nowIso, user_id: session.id || null, owner_email: order.ownerEmail,
-            owner_phone: order.ownerPhone, items: order.items, total: order.total, method: order.method,
-            prescription_url: order.prescriptionDataUrl, prescription_name: order.prescriptionName,
-            prescription_notes: order.prescriptionNotes, address: order.address, prefs_snapshot: order.prefsSnapshot, status: order.status
+            id: rxOrder.id, created_at: nowIso, user_id: session.id || null, owner_email: rxOrder.ownerEmail,
+            owner_phone: rxOrder.ownerPhone, items: rxOrder.items, total: 0, method: rxOrder.method,
+            prescription_url: rxOrder.prescriptionDataUrl, prescription_name: rxOrder.prescriptionName,
+            prescription_notes: rxOrder.prescriptionNotes, address: rxOrder.address, prefs_snapshot: rxOrder.prefsSnapshot, status: rxOrder.status
           });
           cloudSaved = true;
           await syncOrdersFromSupabase();
         } catch (err) { dbReason = formatDbError(err); }
 
         clearRxUpload();
-        document.getElementById("rxNotesInput").value = "";
+        const notesInp = document.getElementById("rxNotesInput");
+        if (notesInp) notesInp.value = "";
         updateOrdersBadges();
         closeModal("prescriptionModal");
         notify(cloudSaved ? t("rxSent") : t("dbSaveFailedToast", { reason: dbReason }), cloudSaved ? "info" : "error");
@@ -3572,15 +3517,12 @@
     function openSettingsModal() {
       if (!guardRealAccount(t("actionOpenSettings"), "settingsSummary", { isSettings: true })) return;
       populateGovSelects();
-      clearValidationErrors("settingsSummary", {
-        settingsNameInput: "settingsNameError", setAddrGov: "setAddrGovError", setAddrCity: "setAddrCityError",
-        setAddrStreet: "setAddrStreetError", setAddrBuilding: "setAddrBuildingError", setAddrFloor: "setAddrFloorError", setAddrUnit: "setAddrUnitError"
-      });
+      clearValidationErrors("settingsSummary", { settingsNameInput: "settingsNameError", setAddrGov: "setAddrGovError", setAddrCity: "setAddrCityError", setAddrStreet: "setAddrStreetError", setAddrBuilding: "setAddrBuildingError", setAddrFloor: "setAddrFloorError", setAddrUnit: "setAddrUnitError" });
       const session = readStore(KEYS.SESSION, null) || {};
       const settings = readStore(KEYS.SETTINGS, {});
-      document.getElementById("settingsNameInput").value = session.name || "";
-      refreshNameCooldownUI(session);
       const addr = settings.address || {};
+      const prefs = settings.prefs || {};
+      document.getElementById("settingsNameInput").value = session.name || "";
       if (addr.gov) document.getElementById("setAddrGov").value = addr.gov;
       document.getElementById("setAddrCity").value = addr.city || "";
       document.getElementById("setAddrStreet").value = addr.street || "";
@@ -3588,229 +3530,185 @@
       document.getElementById("setAddrFloor").value = addr.floor || "";
       document.getElementById("setAddrUnit").value = addr.unit || "";
       selectSettingsUnitType(addr.unitType || "شقة");
-      const prefs = settings.prefs || {};
       document.getElementById("setDeliveryWindow").value = prefs.deliveryWindow || "asap";
       document.getElementById("setGenericPolicy").value = prefs.genericPolicy || "ask";
       document.getElementById("setPharmacyNotes").value = prefs.pharmacyNotes || "";
       document.getElementById("setRxAlert").checked = Boolean(prefs.rxAlert);
       document.getElementById("setOrderUpdates").checked = prefs.orderUpdates !== false;
       document.getElementById("setSilentMode").checked = Boolean(prefs.silentMode);
-      openModal("settingsModal");
-    }
-
-    function refreshNameCooldownUI(session) {
       const badge = document.getElementById("nameCooldownBadge");
       const btn = document.getElementById("saveMonthlyNameBtn");
-      const inp = document.getElementById("settingsNameInput");
-      const remaining = Number(session?.lastNameChangeAt || 0) ? (Number(session.lastNameChangeAt) + 30 * 24 * 60 * 60 * 1000 - Date.now()) : 0;
-      if (remaining > 0) {
-        if (badge) badge.textContent = `متبقي ${Math.ceil(remaining / (24 * 60 * 60 * 1000))} يوم`;
+      const lastChange = Number(settings.lastNameChangeAt || 0);
+      const diffDays = lastChange ? Math.floor((Date.now() - lastChange) / (1000 * 60 * 60 * 24)) : 999;
+      if (diffDays < 30) {
+        const rem = 30 - diffDays;
+        if (badge) badge.textContent = `متاح بعد ${rem} يوم`;
         if (btn) btn.disabled = true;
-        if (inp) inp.disabled = true;
       } else {
         if (badge) badge.textContent = "متاح للتغيير";
         if (btn) btn.disabled = false;
-        if (inp) inp.disabled = false;
       }
+      openModal("settingsModal");
     }
 
     async function saveMonthlyName() {
-      if (!guardRealAccount(t("actionChangeName"), "settingsNameError", { isSettings: true })) return;
-      const inp = document.getElementById("settingsNameInput");
-      const newName = (inp?.value || "").trim();
-      const errEl = document.getElementById("settingsNameError");
-      if (errEl) { errEl.innerHTML = ""; errEl.classList.add("d-none"); }
-      if (!newName || newName.length < 2) {
-        showValidationErrors("settingsSummary", [{ fieldId: "settingsNameInput", message: "الاسم يجب أن يكون حرفين على الأقل." }], { settingsNameInput: "settingsNameError" });
+      if (!guardRealAccount(t("actionChangeName"), "settingsSummary", { isSettings: true })) return;
+      const fieldMap = { settingsNameInput: "settingsNameError" };
+      clearValidationErrors("settingsSummary", fieldMap);
+      const name = (document.getElementById("settingsNameInput")?.value || "").trim();
+      if (!name || name.length < 2) {
+        showValidationErrors("settingsSummary", [{ fieldId: "settingsNameInput", message: "يرجى إدخال اسم صحيح (حرفين على الأقل)." }], fieldMap);
+        return;
+      }
+      const settings = readStore(KEYS.SETTINGS, {});
+      const lastChange = Number(settings.lastNameChangeAt || 0);
+      const diffDays = lastChange ? Math.floor((Date.now() - lastChange) / (1000 * 60 * 60 * 24)) : 999;
+      if (diffDays < 30) {
+        showValidationErrors("settingsSummary", [{ fieldId: "settingsNameInput", message: `لا يمكن تغيير الاسم قبل مرور 30 يوماً (متبقي ${30 - diffDays} يوم).` }], fieldMap);
         return;
       }
       const session = readStore(KEYS.SESSION, null) || {};
-      const lastChanged = Number(session.lastNameChangeAt || 0);
-      if (lastChanged && Date.now() - lastChanged < 30 * 24 * 60 * 60 * 1000) { refreshNameCooldownUI(session); return; }
-      session.name = newName;
-      session.lastNameChangeAt = Date.now();
+      session.name = name;
       writeStore(KEYS.SESSION, session);
-      try { await window.saqrSupabase?.auth.updateUser({ data: { full_name: newName } }); } catch {}
-      activateSession(session);
-      refreshNameCooldownUI(session);
-      notify("تم حفظ الاسم الجديد (متاح للتغيير مرة أخرى بعد 30 يوماً)");
+      settings.lastNameChangeAt = Date.now();
+      writeStore(KEYS.SETTINGS, settings);
+      document.getElementById("sessionUserLabel").textContent = session.phone ? `${session.name} • ${session.phone}` : session.name;
+      try { await window.saqrSupabase?.auth?.updateUser({ data: { full_name: name } }); } catch {}
+      openSettingsModal();
+      notify("تم تحديث الاسم بنجاح");
     }
 
     function saveSettingsPreferences() {
       if (!guardRealAccount(t("actionSaveSettings"), "settingsSummary", { isSettings: true })) return;
       const fieldMap = { setAddrGov: "setAddrGovError", setAddrCity: "setAddrCityError", setAddrStreet: "setAddrStreetError", setAddrBuilding: "setAddrBuildingError", setAddrFloor: "setAddrFloorError", setAddrUnit: "setAddrUnitError" };
       clearValidationErrors("settingsSummary", fieldMap);
-      const gov = (document.getElementById("setAddrGov")?.value || "").trim();
-      const city = (document.getElementById("setAddrCity")?.value || "").trim();
-      const street = (document.getElementById("setAddrStreet")?.value || "").trim();
-      const building = (document.getElementById("setAddrBuilding")?.value || "").trim();
-      const floor = (document.getElementById("setAddrFloor")?.value || "").trim();
-      const unit = (document.getElementById("setAddrUnit")?.value || "").trim();
-      const errs = [];
-      if (!gov) errs.push({ fieldId: "setAddrGov", message: "المحافظة مطلوبة." });
-      if (!city) errs.push({ fieldId: "setAddrCity", message: "المدينة أو الحي مطلوب." });
-      if (!street) errs.push({ fieldId: "setAddrStreet", message: "اسم الشارع مطلوب." });
-      if (!building) errs.push({ fieldId: "setAddrBuilding", message: "رقم العمارة مطلوب." });
-      if (!floor) errs.push({ fieldId: "setAddrFloor", message: "الدور مطلوب." });
-      if (!unit) errs.push({ fieldId: "setAddrUnit", message: settingsUnitType === "مكتب" ? "رقم المكتب مطلوب." : "رقم الشقة مطلوب." });
-      if (errs.length) { showValidationErrors("settingsSummary", errs, fieldMap); return; }
-      writeStore(KEYS.SETTINGS, {
-        address: { gov, city, street, building, floor, unit, unitType: settingsUnitType },
-        prefs: {
-          deliveryWindow: document.getElementById("setDeliveryWindow")?.value || "asap",
-          genericPolicy: document.getElementById("setGenericPolicy")?.value || "ask",
-          pharmacyNotes: (document.getElementById("setPharmacyNotes")?.value || "").trim(),
-          rxAlert: Boolean(document.getElementById("setRxAlert")?.checked),
-          orderUpdates: Boolean(document.getElementById("setOrderUpdates")?.checked),
-          silentMode: Boolean(document.getElementById("setSilentMode")?.checked)
-        }
-      });
+      const settings = readStore(KEYS.SETTINGS, {});
+      settings.address = {
+        gov: document.getElementById("setAddrGov")?.value || "",
+        city: (document.getElementById("setAddrCity")?.value || "").trim(),
+        street: (document.getElementById("setAddrStreet")?.value || "").trim(),
+        building: (document.getElementById("setAddrBuilding")?.value || "").trim(),
+        floor: (document.getElementById("setAddrFloor")?.value || "").trim(),
+        unit: (document.getElementById("setAddrUnit")?.value || "").trim(),
+        unitType: settingsUnitType
+      };
+      settings.prefs = {
+        deliveryWindow: document.getElementById("setDeliveryWindow")?.value || "asap",
+        genericPolicy: document.getElementById("setGenericPolicy")?.value || "ask",
+        pharmacyNotes: (document.getElementById("setPharmacyNotes")?.value || "").trim(),
+        rxAlert: Boolean(document.getElementById("setRxAlert")?.checked),
+        orderUpdates: Boolean(document.getElementById("setOrderUpdates")?.checked),
+        silentMode: Boolean(document.getElementById("setSilentMode")?.checked)
+      };
+      writeStore(KEYS.SETTINGS, settings);
       closeModal("settingsModal");
-      notify("تم حفظ الإعدادات والعنوان بنجاح");
+      notify("تم حفظ الإعدادات وتفضيلات التوصيل");
     }
 
     function resetSettingsDefaults() {
       if (!guardRealAccount(t("actionSaveSettings"), "settingsSummary", { isSettings: true })) return;
-      removeStore(KEYS.SETTINGS);
-      setThemeMode("day");
-      setAccentColor("emerald");
+      const settings = readStore(KEYS.SETTINGS, {});
+      delete settings.address;
+      delete settings.prefs;
+      writeStore(KEYS.SETTINGS, settings);
       openSettingsModal();
       notify("تمت استعادة الإعدادات الافتراضية");
     }
 
     function requestLogoutConfirm() {
-      if (!isAuthenticatedUser()) { openAuthGate("login"); return; }
       clearCtaBackdrops();
       const backdrop = document.createElement("div");
       backdrop.className = "sq-cta-backdrop";
-      backdrop.innerHTML = `<div class="sq-cta-card" style="border-top-color: var(--danger);"><div class="sq-toast-icon" style="background: rgba(220, 53, 69, 0.14); color: var(--danger);"><i class="bi bi-box-arrow-right"></i></div><h5 class="fw-black mb-2">تأكيد تسجيل الخروج</h5><p class="text-muted-theme small mb-0">هل تريد تسجيل الخروج من حسابك الحالي في صيدلية صقر؟</p><div class="d-flex justify-content-center gap-2 mt-4"><button type="button" class="btn btn-outline-secondary rounded-pill px-4" onclick="this.closest('.sq-cta-backdrop').remove()">إلغاء</button><button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" onclick="logout()">تأكيد الخروج</button></div></div>`;
+      backdrop.innerHTML = `<div class="sq-cta-card" style="border-top-color: var(--danger);"><div class="sq-toast-icon" style="background: rgba(220, 53, 69, 0.14); color: var(--danger);"><i class="bi bi-box-arrow-right"></i></div><h5 class="fw-black mb-2">تأكيد تسجيل الخروج</h5><p class="text-muted-theme small mb-0">هل تريد تسجيل الخروج من حسابك الحالي في صيدلية صقر؟</p><div class="d-flex justify-content-center gap-2 mt-4"><button type="button" class="btn btn-outline-secondary rounded-pill px-4" onclick="this.closest('.sq-cta-backdrop').remove()">إلغاء</button><button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" onclick="this.closest('.sq-cta-backdrop').remove(); performLogout();">تأكيد الخروج</button></div></div>`;
       document.body.appendChild(backdrop);
     }
-    async function performLogout() {
-      clearCtaBackdrops();
-      await logout();
-    }
 
-    async function logout() {
-      clearCtaBackdrops();
+    async function performLogout() {
       teardownSupabaseRealtime();
-      resetAiConversationState();
-      try { await window.saqrSupabase?.auth.signOut(); } catch {}
+      try { await window.saqrSupabase?.auth?.signOut(); } catch {}
       removeStore(KEYS.SESSION);
       closeModal("settingsModal");
-      document.getElementById("settingsLogoutBtn")?.classList.add("d-none");
       openAuthGate("login");
       notify(t("logoutSuccess"));
     }
 
-    /* ==================== 3D SKY BACKDROP ==================== */
-    function initSkyBackdrop3D() {
+    /* ==================== 3D SKY & BOOTSTRAP ==================== */
+    function buildSkyBackdrop3D() {
       const birdsLayer = document.getElementById("birdsLayer3D");
-      if (birdsLayer && !birdsLayer.childElementCount) {
-        const specs = [
-          { y: "15vh", z: -40, s: 0.85, dur: 19, delay: -2, flap: 0.62 },
-          { y: "22vh", z: 30, s: 1.05, dur: 16, delay: -7, flap: 0.56 },
-          { y: "29vh", z: 85, s: 1.15, dur: 14, delay: -11, flap: 0.52 },
-          { y: "36vh", z: -15, s: 0.92, dur: 21, delay: -5, flap: 0.68 }
-        ];
-        birdsLayer.innerHTML = specs.map(b => `<div class="bird-3d" style="--bird-y:${b.y};--bird-z:${b.z}px;--bird-scale:${b.s};--bird-dur:${b.dur}s;--bird-delay:${b.delay}s;--flap-dur:${b.flap}s;"><div class="bird-wing-3d left"></div><div class="bird-wing-3d right"></div></div>`).join("");
-      }
       const starsLayer = document.getElementById("starsLayer3D");
-      if (starsLayer && !starsLayer.childElementCount) {
-        let html = "";
-        for (let i = 0; i < 64; i++) {
-          const x = (i * 37) % 100, y = (i * 53) % 78, size = (i % 3) + 1.5, depth = ((i % 5) - 2) * 45, opacity = 0.35 + ((i % 6) * 0.11);
-          html += `<span class="star-3d" style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;opacity:${opacity};transform:translateZ(${depth}px);"></span>`;
-        }
-        starsLayer.innerHTML = html;
-      }
       const medsLayer = document.getElementById("zeroGMedsLayer3D");
-      if (medsLayer && !medsLayer.childElementCount) {
-        const meds = [
-          { cls: "med-capsule-3d", x: "11%", y: "24%", z: 60, dx: "28px", dy: "-24px", rot: -18, dur: 13, delay: -1 },
-          { cls: "med-pill-3d", x: "23%", y: "68%", z: 95, dx: "-24px", dy: "-28px", rot: 12, dur: 11, delay: -4 },
-          { cls: "med-bottle-3d", x: "36%", y: "18%", z: 30, dx: "22px", dy: "26px", rot: -10, dur: 15, delay: -6 },
-          { cls: "med-capsule-3d", x: "52%", y: "76%", z: 80, dx: "-30px", dy: "-20px", rot: 24, dur: 12, delay: -2 },
-          { cls: "med-pill-3d", x: "68%", y: "28%", z: 110, dx: "25px", dy: "22px", rot: -22, dur: 10, delay: -7 },
-          { cls: "med-bottle-3d", x: "83%", y: "64%", z: 45, dx: "-20px", dy: "-26px", rot: 14, dur: 14, delay: -3 }
-        ];
-        medsLayer.innerHTML = meds.map(m => `<div class="med-float-3d" style="--med-x:${m.x};--med-y:${m.y};--med-z:${m.z}px;--med-dx:${m.dx};--med-dy:${m.dy};--med-rot:${m.rot}deg;--med-dur:${m.dur}s;--med-delay:${m.delay}s;"><div class="${m.cls}"></div></div>`).join("");
+      if (birdsLayer) {
+        birdsLayer.innerHTML = Array.from({ length: 6 }, (_, i) => `<div class="bird-3d" style="--bird-y:${11 + i * 7}vh;--bird-z:${-120 + i * 42}px;--bird-dur:${15 + i * 2.5}s;--bird-delay:${-i * 3.1}s;--bird-scale:${0.75 + (i % 3) * 0.2};--flap-dur:${0.55 + (i % 3) * 0.12}s;"><span class="bird-wing-3d left"></span><span class="bird-wing-3d right"></span></div>`).join("");
+      }
+      if (starsLayer) {
+        starsLayer.innerHTML = Array.from({ length: 56 }, (_, i) => {
+          const s = (i % 3) + 1.5;
+          return `<span class="star-3d" style="left:${(i * 19.7) % 100}%;top:${(i * 13.3) % 72}%;width:${s}px;height:${s}px;opacity:${0.35 + (i % 5) * 0.14};"></span>`;
+        }).join("");
+      }
+      if (medsLayer) {
+        const kinds = ["med-capsule-3d", "med-pill-3d", "med-bottle-3d"];
+        medsLayer.innerHTML = Array.from({ length: 12 }, (_, i) => `<div class="med-float-3d" style="--med-x:${8 + ((i * 17) % 84)}%;--med-y:${12 + ((i * 23) % 72)}%;--med-z:${-90 + (i % 5) * 45}px;--med-dur:${10 + (i % 5) * 2.4}s;--med-delay:${-i * 1.4}s;--med-rot:${(i % 2 ? 1 : -1) * (14 + i * 3)}deg;--med-dx:${(i % 2 ? 1 : -1) * (18 + (i % 4) * 8)}px;--med-dy:${(i % 3 ? -1 : 1) * (16 + (i % 3) * 7)}px;"><div class="${kinds[i % kinds.length]}"></div></div>`).join("");
       }
       const scene = document.getElementById("skyScene3D");
-      if (scene && !window.__saqrSkyPointerBound) {
-        window.__saqrSkyPointerBound = true;
-        let targetX = 0, targetY = 0, curX = 0, curY = 0;
-        const onMove = (cx, cy) => {
-          const w = window.innerWidth || 1, h = window.innerHeight || 1;
-          targetX = (cx / w - 0.5) * 2;
-          targetY = (cy / h - 0.5) * 2;
-        };
-        window.addEventListener("pointermove", e => onMove(e.clientX, e.clientY), { passive: true });
-        (function tick() {
-          curX += (targetX - curX) * 0.06;
-          curY += (targetY - curY) * 0.06;
-          scene.style.transform = `translate3d(${(-curX * 18).toFixed(2)}px, ${(-curY * 12).toFixed(2)}px, 0) rotateY(${(curX * 4.5).toFixed(2)}deg) rotateX(${(-curY * 3.5).toFixed(2)}deg)`;
-          requestAnimationFrame(tick);
-        })();
+      if (scene && !document.body.dataset.skyParallaxBound) {
+        document.body.dataset.skyParallaxBound = "1";
+        window.addEventListener("pointermove", e => {
+          const nx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+          const ny = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+          scene.style.transform = `rotateY(${(nx * 5).toFixed(2)}deg) rotateX(${(-ny * 4).toFixed(2)}deg)`;
+        }, { passive: true });
       }
     }
 
-    async function initApp() {
+    async function bootstrapApp() {
       await hydrateStoresFromIndexedDb();
-      setThemeMode(readStore(KEYS.THEME, "day"));
-      setAccentColor(readStore(KEYS.ACCENT, "emerald"));
-      initSkyBackdrop3D();
-      bindAuthForms();
+      buildSkyBackdrop3D();
       bindModalDismissal();
       bindInvalidStateAutoClear();
+      bindAuthForms();
       populateGovSelects();
+      setThemeMode(readStore(KEYS.THEME, "day"));
+      setAccentColor(readStore(KEYS.ACCENT, "emerald"));
+      resetAiConversationState();
 
-      let session = readStore(KEYS.SESSION, null);
       const client = window.saqrSupabase;
+      let activeUser = null;
       if (client?.auth) {
         try {
           const { data } = await client.auth.getSession();
-          const sbUser = data?.session?.user;
-          if (sbUser) {
-            const meta = sbUser.user_metadata || {};
-            session = { id: sbUser.id, name: meta.full_name || sbUser.email, email: sbUser.email, phone: meta.phone || "" };
-            writeStore(KEYS.SESSION, session);
-          } else if (session?.email && !isQuickAccountSession()) {
-            session = null;
-            removeStore(KEYS.SESSION);
+          const u = data?.session?.user;
+          if (u) {
+            const meta = u.user_metadata || {};
+            activeUser = { id: u.id, name: meta.full_name || u.email, email: u.email, phone: meta.phone || "" };
+            writeStore(KEYS.SESSION, activeUser);
           }
         } catch {}
-        client.auth.onAuthStateChange(async (event, sbSession) => {
-          if (event === "SIGNED_OUT") {
-            teardownSupabaseRealtime();
-            removeStore(KEYS.SESSION);
-            enterGuestStorefront();
-            return;
-          }
-          if (sbSession?.user) {
-            const u = sbSession.user;
+        client.auth.onAuthStateChange((event, session) => {
+          if (event === "SIGNED_OUT") { teardownSupabaseRealtime(); removeStore(KEYS.SESSION); if (!isSubmittingAuth) openAuthGate("login"); return; }
+          if (session?.user) {
+            const u = session.user;
             const meta = u.user_metadata || {};
-            const nextSession = { id: u.id, name: meta.full_name || u.email, email: u.email, phone: meta.phone || "" };
-            writeStore(KEYS.SESSION, nextSession);
-            activateSession(nextSession);
-            await syncAllFromSupabase();
-            subscribeSupabaseRealtime();
+            const nextUser = { id: u.id, name: meta.full_name || u.email, email: u.email, phone: meta.phone || "" };
+            writeStore(KEYS.SESSION, nextUser);
+            activateSession(nextUser);
+            syncAllFromSupabase().then(() => subscribeSupabaseRealtime());
           }
         });
       }
 
-      if (session?.email) {
-        activateSession(session);
-        if (!isQuickAccountSession()) {
-          await syncAllFromSupabase();
-          subscribeSupabaseRealtime();
-        }
+      if (activeUser) {
+        activateSession(activeUser);
+        await syncAllFromSupabase();
+        subscribeSupabaseRealtime();
       } else {
-        enterGuestStorefront();
+        const localSession = readStore(KEYS.SESSION, null);
+        if (localSession?.email === "guest@saqr.local") activateSession(localSession);
+        else enterGuestStorefront();
       }
     }
 
-    document.addEventListener("DOMContentLoaded", initApp);
+    document.addEventListener("DOMContentLoaded", bootstrapApp);
   </script>
 </body>
 </html>
